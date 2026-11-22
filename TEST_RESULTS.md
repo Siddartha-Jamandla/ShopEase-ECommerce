@@ -468,3 +468,31 @@ skipped" toast; all out of stock / unknown product → nothing added, no
 redirect; quantity clamped to stock on hand (99 wanted, 5 in stock → 5);
 empty order and unknown order id toast correctly; unknown stock means
 buyable, unclamped.
+
+### 4. Server-side shipping fee at checkout (backend + My Orders)
+
+The checkout page already showed a ₹99 delivery fee below ₹999 (FREE
+at/above), but the backend never charged it: `POST /api/checkout`
+stored `total = subtotal − discount`, so a ₹500 order showed ₹599 on
+the page and was charged ₹500. The server now computes the fee itself
+(`FREE_SHIPPING_THRESHOLD = 999`, `SHIPPING_FEE = 99` in `backend/app.py`),
+stores it as `orders.shipping_fee` (added to `schema.sql` + an
+`_ensure_column` migration for existing databases), and `summary`
+reports `subtotal` (before fee and discount), `discount_amount` and
+`shipping_fee`. `js/checkout.js` takes the fee from the checkout
+response, so the order-success page shows the server’s figure, and
+`my-orders.html` renders `summary.shipping_fee` instead of a hardcoded
+FREE. The client-sent `shipping`/`total` are still ignored — the
+server remains the authority on every money figure.
+
+Test: `test_shopease_2026-11-20_item1.py` — live backend on a scratch DB.
+**16/16** backend checks passed, including: checkout
+below ₹999 charges subtotal + ₹99; checkout at/above ₹999 charges no fee;
+promo discount + fee compose (fee on the pre-discount subtotal); the
+stored order carries `shipping_fee` and `summary` reports it; an old
+database without the column is migrated on startup. JS:
+`test_shopease_2026-11-20_item1_js.js` — Node harness, real live
+`my-orders.html` inline script. **6/6** scenarios passed,
+including: a backend order with `summary.shipping_fee` 99 renders
+shipping ₹99 (not FREE), fee 0 renders FREE, and an order without the
+field (old server) falls back to FREE.

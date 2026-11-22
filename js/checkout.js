@@ -1093,6 +1093,12 @@ async function placeOrder() {
                 order.promo_code =
                     payload.data.promo_code || checkoutPromoCode || "";
 
+                /* The server is the authority on the delivery fee too. */
+                order.shipping =
+                    payload.data.shipping_fee !== undefined
+                        ? Number(payload.data.shipping_fee)
+                        : order.shipping;
+
             }
 
         } catch (e) {

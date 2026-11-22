@@ -106,9 +106,9 @@ Auth: send `Authorization: Bearer <token>` (token returned by register/login).
 | POST   | `/api/cart`           | user | `{product_id, quantity?}` — adds or increments (checks stock) |
 | PUT    | `/api/cart/:id`       | user | `{quantity}` — update; `0` removes the item |
 | DELETE | `/api/cart/:id`       | user | Remove item (404 if not yours) |
-| POST   | `/api/checkout`       | user | Creates an order: optional `{shipping: {name, address, city, state, pincode, phone}}` (validated, persisted on the order), optional `{address_id}` (one of your saved addresses — its snapshot becomes the shipping address; an explicit `shipping` object wins when both are sent; 403 for someone else's address, 404 if missing) and optional `{items: [{product_id, quantity}]}` — the storefront cart lives in localStorage, so the page sends its items explicitly; without `items` the server-side cart is used. Optional `{promo_code}` applies a percentage discount (400 when the code is unknown, expired, fully used, or the subtotal is below its minimum); the order stores `promo_code` + `discount_amount` and `summary` reports `subtotal` (before discount) and `discount_amount`. Prices are snapshotted from the DB, stock decremented, server cart cleared → order with `items`, `shipping` and `summary` |
-| GET    | `/api/orders`         | user | Your orders, newest first — each with `shipping` and `summary` (`items_count`, `subtotal`). Filter: `?status=placed\|shipped\|delivered\|cancelled` (400 otherwise). Pagination: `?page=&per_page=` (`per_page` capped at 50) → `{items, page, per_page, total, total_pages}`; a plain request still returns the plain order array |
-| GET    | `/api/orders/:id`     | user | One order with items, `shipping` and `summary` (404 if not yours) |
+| POST   | `/api/checkout`       | user | Creates an order: optional `{shipping: {name, address, city, state, pincode, phone}}` (validated, persisted on the order), optional `{address_id}` (one of your saved addresses — its snapshot becomes the shipping address; an explicit `shipping` object wins when both are sent; 403 for someone else's address, 404 if missing) and optional `{items: [{product_id, quantity}]}` — the storefront cart lives in localStorage, so the page sends its items explicitly; without `items` the server-side cart is used. Optional `{promo_code}` applies a percentage discount (400 when the code is unknown, expired, fully used, or the subtotal is below its minimum); the order stores `promo_code` + `discount_amount` and `summary` reports `subtotal` (before discount) and `discount_amount`. The server also charges the delivery fee — ₹99 when the subtotal is below ₹999, FREE at/above — stores it as `shipping_fee` on the order, and `summary` reports `shipping_fee` too. Prices are snapshotted from the DB, stock decremented, server cart cleared → order with `items`, `shipping` and `summary` |
+| GET    | `/api/orders`         | user | Your orders, newest first — each with `shipping` and `summary` (`items_count`, `subtotal`, `shipping_fee`). Filter: `?status=placed\|shipped\|delivered\|cancelled` (400 otherwise). Pagination: `?page=&per_page=` (`per_page` capped at 50) → `{items, page, per_page, total, total_pages}`; a plain request still returns the plain order array |
+| GET    | `/api/orders/:id`     | user | One order with items, `shipping` and `summary` (now including `shipping_fee`) (404 if not yours) |
 | POST   | `/api/orders/:id/cancel` | user | Cancel your own order while `placed`: restores stock, records a `cancelled` status event. 403 for others' orders, 404 missing, 409 if already shipped/delivered/cancelled |
 | GET    | `/api/orders/:id/timeline` | user | Status timeline: `current_status`, `events` (oldest first) and `stages` (placed → shipped → delivered, or placed → cancelled) with reached flags + timestamps; my-orders.html renders it as a per-order stage timeline |
 | PUT    | `/api/admin/orders/:id/status` | admin key (`?key=` or `X-Admin-Key`) | Move an order to its next status: `{status}` — allowed moves are placed → shipped → delivered and placed → cancelled (a cancel restores product stock, like a customer cancel). 400 unknown status, 404 missing order, 409 illegal transition; every move records a status-history event and stamps `updated_at` |
@@ -148,7 +148,7 @@ product names ≤200 chars, descriptions ≤10000, categories ≤60, image URLs
 1–5 with titles ≤120 and comments ≤2000 chars. Prices must be numbers ≥0 and
 stock an integer ≥0. Checkout shipping: name ≤100 chars, address 5–500 chars,
 city/state ≤60 chars, pincode exactly 6 digits, phone a valid 10-digit Indian
-mobile (an optional `+91`/`91` prefix is accepted); an explicit checkout
+mobile (an optional `+91`/`91` prefix is accepted). Delivery is ₹99 when the subtotal is below ₹999 and FREE at/above — the server charges it, the client never sends it; an explicit checkout
 `items` list needs a positive `product_id` and quantity 1–99 per line.
 
 ### Example session (curl)
@@ -186,7 +186,7 @@ Defined in `backend/schema.sql` (auto-applied on startup). SQLite file:
 users(id, name, email UNIQUE, password_hash, created_at)
 products(id, name, description, price, category, image_url, stock, created_at)
 cart_items(id, user_id → users, product_id → products, quantity, UNIQUE(user_id, product_id))
-orders(id, user_id → users, total, status, shipping_name, shipping_address, shipping_city, shipping_state, shipping_pincode, shipping_phone, created_at, updated_at)
+orders(id, user_id → users, total, status, shipping_name, shipping_address, shipping_city, shipping_state, shipping_pincode, shipping_phone, shipping_fee, created_at, updated_at)
 order_items(id, order_id → orders, product_id → products, quantity, price)
 order_status_history(id, order_id → orders, status, changed_at)
 stock_alerts(id, product_id → products, email, created_at, UNIQUE(product_id, email))
@@ -249,7 +249,8 @@ backend, add one script tag per page as described in **[INTEGRATION.md](INTEGRAT
   shoppers can pick a saved address (`GET /api/addresses`) to fill the form.
 
 - `my-orders.html` loads `js/api.js` and reads `GET /api/orders` first
-  (with the persisted shipping snapshot, promo code and discount per order)
+  (with the persisted shipping snapshot, promo code, discount and the
+  server-charged delivery fee per order)
   — device-only localStorage orders are the offline fallback. Placed orders
   get a Cancel button (`POST /api/orders/:id/cancel`, stock restored).
   Every order card also has a Buy Again button: it re-adds the

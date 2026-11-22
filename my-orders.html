@@ -2241,9 +2241,10 @@
 
         /* Convert one API order into the shape this page renders:
            the persisted shipping snapshot becomes the delivery
-           address, summary.subtotal / discount_amount the money
-           rows, promo_code is kept for the discount label. The API
-           charges no delivery fee, so shipping renders as FREE. */
+           address, summary.subtotal / discount_amount / shipping_fee
+           the money rows, promo_code is kept for the discount label.
+           The server charges the delivery fee (₹99 below ₹999, FREE
+           at/above) and stores it as summary.shipping_fee. */
         function normalizeBackendOrder(o) {
 
             const ship = o.shipping || {};
@@ -2285,7 +2286,7 @@
                 }),
 
                 subtotal: subtotal,
-                shipping: 0,
+                shipping: Number(summary.shipping_fee !== undefined ? summary.shipping_fee : 0),
                 discount: discount,
                 total: Number(o.total || 0),
                 status: o.status || "placed",

@@ -38,6 +38,12 @@ SCHEMA_PATH = os.path.join(BACKEND_DIR, "schema.sql")
 PORT = int(os.environ.get("PORT", os.environ.get("SHOPEASE_PORT", "8000")))
 ADMIN_KEY = os.environ.get("SHOPEASE_ADMIN_KEY", "admin-secret-change-me")
 
+# Shipping: free at/above ₹999, otherwise a flat ₹99 fee. The backend is
+# the authority on the fee — the storefront previews the same rule, but
+# checkout charges what the server computes, never the client’s number.
+FREE_SHIPPING_THRESHOLD = 999
+SHIPPING_FEE = 99
+
 # ---------------------------------------------------------------- database
 
 _db_lock = threading.Lock()
@@ -82,6 +88,7 @@ def init_db():
             _ensure_column(conn, "orders", _col, f"{_col} TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "orders", "promo_code", "promo_code TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "orders", "discount_amount", "discount_amount REAL NOT NULL DEFAULT 0")
+        _ensure_column(conn, "orders", "shipping_fee", "shipping_fee REAL NOT NULL DEFAULT 0")
         _ensure_updated_at_column(conn)
         _backfill_status_history(conn)
         conn.commit()
@@ -1305,8 +1312,10 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             if has_shipping else None)
         order["summary"] = {"items_count": items_count if items_count is not None else 0,
                             "subtotal": round(order.get("total", 0)
+                                            - order.get("shipping_fee", 0)
                                             + order.get("discount_amount", 0), 2),
-                            "discount_amount": order.get("discount_amount", 0)}
+                            "discount_amount": order.get("discount_amount", 0),
+                            "shipping_fee": round(order.get("shipping_fee", 0), 2)}
         return order
 
     def _api_checkout(self):
@@ -1389,17 +1398,24 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                     raise ApiError(400, "Field 'promo_code' must be a string")
                 _promo, discount = self._apply_promo_code(conn, promo_code, subtotal)
                 applied_code = _promo["code"]
-            total = round(subtotal - discount, 2)
+            # Shipping is charged by the server, never trusted from the
+            # client: free at/above FREE_SHIPPING_THRESHOLD, otherwise the
+            # flat SHIPPING_FEE. (The storefront previews the same rule;
+            # before this change the server charged no delivery fee at
+            # all while the page showed ₹99 below ₹999.)
+            shipping_fee = 0 if subtotal == 0 or subtotal >= FREE_SHIPPING_THRESHOLD else SHIPPING_FEE
+            total = round(subtotal + shipping_fee - discount, 2)
             ship = shipping or address_shipping or {}
             cur = conn.execute(
                 "INSERT INTO orders (user_id, total, status, shipping_name,"
                 " shipping_address, shipping_city, shipping_state,"
-                " shipping_pincode, shipping_phone, promo_code, discount_amount)"
-                " VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?)",
+                " shipping_pincode, shipping_phone, promo_code, discount_amount,"
+                " shipping_fee)"
+                " VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (user_id, total, ship.get("name", ""), ship.get("address", ""),
                  ship.get("city", ""), ship.get("state", ""),
                  ship.get("pincode", ""), ship.get("phone", ""),
-                 applied_code, discount))
+                 applied_code, discount, shipping_fee))
             order_id = cur.lastrowid
             conn.execute(
                 "INSERT INTO order_status_history (order_id, status) VALUES (?, 'placed')",
