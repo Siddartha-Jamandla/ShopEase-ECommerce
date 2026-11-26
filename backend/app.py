@@ -89,6 +89,7 @@ def init_db():
         _ensure_column(conn, "orders", "promo_code", "promo_code TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "orders", "discount_amount", "discount_amount REAL NOT NULL DEFAULT 0")
         _ensure_column(conn, "orders", "shipping_fee", "shipping_fee REAL NOT NULL DEFAULT 0")
+        _ensure_column(conn, "orders", "delivery_notes", "delivery_notes TEXT NOT NULL DEFAULT ''")
         _ensure_updated_at_column(conn)
         _backfill_status_history(conn)
         conn.commit()
@@ -1251,6 +1252,22 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
 
     # -- checkout & orders ---------------------------------------------------
 
+    def _validate_delivery_notes(self, body):
+        """Optional delivery instructions for the courier (max 500 chars).
+
+        Returns the cleaned string ('' when absent). Non-string values and
+        over-long notes are rejected, like every other checkout field.
+        """
+        notes = body.get("delivery_notes")
+        if notes is None:
+            return ""
+        if not isinstance(notes, str):
+            raise ApiError(400, "Field 'delivery_notes' must be a string")
+        notes = notes.strip()
+        if len(notes) > 500:
+            raise ApiError(400, "Field 'delivery_notes' must be at most 500 characters")
+        return notes
+
     def _validate_shipping(self, body):
         """Validate the optional `shipping` object from a checkout request.
 
@@ -1316,12 +1333,16 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                                             + order.get("discount_amount", 0), 2),
                             "discount_amount": order.get("discount_amount", 0),
                             "shipping_fee": round(order.get("shipping_fee", 0), 2)}
+        # Delivery instructions ride along with the order, like the
+        # shipping snapshot above.
+        order["delivery_notes"] = order.get("delivery_notes", "") or ""
         return order
 
     def _api_checkout(self):
         user_id = self._require_auth()
         body = self._read_json()
         shipping = self._validate_shipping(body)
+        delivery_notes = self._validate_delivery_notes(body)
         with _db_lock:
             conn = get_db()
             # A saved address can supply the shipping details; an explicit
@@ -1410,12 +1431,12 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                 "INSERT INTO orders (user_id, total, status, shipping_name,"
                 " shipping_address, shipping_city, shipping_state,"
                 " shipping_pincode, shipping_phone, promo_code, discount_amount,"
-                " shipping_fee)"
-                " VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " shipping_fee, delivery_notes)"
+                " VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (user_id, total, ship.get("name", ""), ship.get("address", ""),
                  ship.get("city", ""), ship.get("state", ""),
                  ship.get("pincode", ""), ship.get("phone", ""),
-                 applied_code, discount, shipping_fee))
+                 applied_code, discount, shipping_fee, delivery_notes))
             order_id = cur.lastrowid
             conn.execute(
                 "INSERT INTO order_status_history (order_id, status) VALUES (?, 'placed')",

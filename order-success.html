@@ -770,6 +770,17 @@
             }
 
 
+            /* Escape user-typed text (delivery instructions) before it
+               goes into innerHTML. */
+            function escHtml(value) {
+                return String(value || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+
             /* =========================================
                FORMAT DATE
             ========================================== */
@@ -1074,6 +1085,9 @@
 
                             <p>
                                 ${addressHTML}
+                                ${latestOrder.delivery_notes
+                                    ? `<br><strong>Delivery instructions:</strong><br>` + escHtml(latestOrder.delivery_notes)
+                                    : ""}
                             </p>
 
                         </div>

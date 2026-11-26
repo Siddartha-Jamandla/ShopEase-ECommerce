@@ -2239,6 +2239,17 @@
            BACKEND ORDER SHAPE
         ========================================== */
 
+        /* Escape user-typed text (delivery instructions) before it goes
+           into innerHTML. */
+        function escHtml(value) {
+            return String(value || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+
         /* Convert one API order into the shape this page renders:
            the persisted shipping snapshot becomes the delivery
            address, summary.subtotal / discount_amount / shipping_fee
@@ -2291,6 +2302,7 @@
                 total: Number(o.total || 0),
                 status: o.status || "placed",
                 promo_code: o.promo_code || "",
+                delivery_notes: o.delivery_notes || "",
                 _backend: true
 
             };
@@ -2764,6 +2776,9 @@
                         ${customer.city || ""},
                         ${customer.state || ""} -
                         ${customer.pincode || ""}
+                        ${order.delivery_notes
+                            ? `<br><strong>Delivery instructions:</strong> ${escHtml(order.delivery_notes)}`
+                            : ""}
 
                     </div>
 

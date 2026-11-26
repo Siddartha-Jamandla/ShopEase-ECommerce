@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS orders (
     promo_code       TEXT NOT NULL DEFAULT '',         -- applied promo code ('' = none)
     discount_amount  REAL    NOT NULL DEFAULT 0,      -- INR saved via the promo code
     shipping_fee     REAL    NOT NULL DEFAULT 0,      -- INR delivery fee charged at checkout (0 = free shipping)
+    delivery_notes   TEXT    NOT NULL DEFAULT '',     -- optional courier instructions from checkout
     created_at TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );

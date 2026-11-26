@@ -496,3 +496,27 @@ database without the column is migrated on startup. JS:
 including: a backend order with `summary.shipping_fee` 99 renders
 shipping ₹99 (not FREE), fee 0 renders FREE, and an order without the
 field (old server) falls back to FREE.
+
+### 5. Delivery instructions at checkout (backend + checkout + My Orders)
+
+There was nowhere to tell the courier anything: checkout had no
+instructions field and the order carried none. `checkout.html` now
+has an optional "Delivery instructions" box (500 chars) in the
+address section; `js/checkout.js` sends it as `delivery_notes` when
+filled in, keeps it on the local order for the success page, and
+`POST /api/checkout` validates it (string, at most 500 chars) and
+stores it as `orders.delivery_notes` (added to `schema.sql` + an
+`_ensure_column` migration). The order view exposes it, the
+order-success page shows it under the delivery address, and My Orders
+shows it in the order detail (HTML-escaped on both pages).
+
+Test: `test_shopease_2026-11-20_item2.py` — live backend on a scratch DB.
+**16/16** backend checks passed, including: notes are
+stored and returned on the order; absent notes store as empty;
+501 characters are rejected with 400; a non-string value is rejected
+with 400; whitespace-only notes store as empty. JS:
+`test_shopease_2026-11-20_item2_js.js` — Node harness, real live
+`my-orders.html` inline script. **7/7** scenarios passed,
+including: a backend order with notes carries them through
+`normalizeBackendOrder`, an order without notes carries an empty
+string, and a note containing markup is escaped in the detail view.

@@ -978,6 +978,9 @@ async function placeOrder() {
         payment:
             formData.get("payment"),
 
+        delivery_notes:
+            String(formData.get("deliveryNotes") || "").trim(),
+
         items:
             cart,
 
@@ -1020,6 +1023,15 @@ async function placeOrder() {
 
 
             const checkoutBody = { shipping, items };
+
+            /* Optional courier instructions — sent only when the
+               shopper typed something. */
+            const deliveryNotes =
+                String(formData.get("deliveryNotes") || "").trim();
+
+            if (deliveryNotes) {
+                checkoutBody.delivery_notes = deliveryNotes;
+            }
 
             if (checkoutPromoCode) {
                 checkoutBody.promo_code = checkoutPromoCode;
