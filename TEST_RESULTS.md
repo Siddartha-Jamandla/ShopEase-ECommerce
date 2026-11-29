@@ -576,3 +576,23 @@ harness, real live `my-orders.html` / `order-success.html` inline scripts.
 carried, both date formatters render 2026-11-27, both detail templates show
 the date, and `checkout.js` copies it from the checkout payload.
 `node --check` clean on `js/checkout.js` and both pages' inline scripts.
+
+
+## Daily upgrade — 2026-11-29 (IST): timing-safe admin-key comparison
+
+Every admin-key check in `backend/app.py` used plain `!= ADMIN_KEY`, which
+short-circuits on the first mismatching character and leaks, through timing,
+how many leading characters of a guessed key are right. All seven sites now
+go through one helper, `_admin_key_ok(key)` (`secrets.compare_digest`,
+same pattern as the existing `verify_password`): `/api/errors` (query/header),
+product create/update/delete (`X-Admin-Key` header), admin order-status move,
+`/api/admin/stats`, and `_require_admin_key` itself (which covers the promo-code
+admin endpoints). Non-string keys return `False` instead of raising.
+
+Test: `test_shopease_2026-11-29_item1.py` — live backend on a scratch DB with
+`SHOPEASE_ADMIN_KEY=test-admin-key-123`. **15/15** checks passed, including:
+wrong key (query and header) → 403 on `/api/errors`, `/api/admin/stats`,
+product create and the admin order-status move; correct key → 200/201 on all
+four; empty key → 403; a key sharing the correct prefix but a wrong suffix →
+403; the promo-code list (via `_require_admin_key`) → 403 wrong / 200 right;
+and a source check that no `!= ADMIN_KEY` comparison remains in `app.py`.

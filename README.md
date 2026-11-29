@@ -306,4 +306,6 @@ backend, add one script tag per page as described in **[INTEGRATION.md](INTEGRAT
   counter. The tracker is in-memory, so a server restart clears it.
 - Product creation requires the `X-Admin-Key` header — change the default key
   before any public deployment (`SHOPEASE_ADMIN_KEY`).
+- Admin-key checks are timing-safe (`secrets.compare_digest` via `_admin_key_ok`)
+  on every admin endpoint — a wrong key takes the same time whatever its prefix.
 - Keep `backend/.env` out of git (see `.gitignore`).

@@ -217,6 +217,18 @@ def verify_password(password, stored):
     )
 
 
+def _admin_key_ok(key):
+    """Timing-safe admin-key check.
+
+    secrets.compare_digest takes the same time whatever the key's prefix,
+    so a wrong key leaks nothing about how many leading characters match
+    (a plain != comparison short-circuits on the first mismatch).
+    """
+    if not isinstance(key, str):
+        return False
+    return secrets.compare_digest(key, ADMIN_KEY)
+
+
 def make_token(user_id):
     token = f"{user_id}:{secrets.token_hex(24)}"
     SESSIONS[token] = user_id
@@ -333,7 +345,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             if path == "/api/errors" and method == "GET":
                 # admin-only: needs ?key=ADMIN_KEY or Authorization header
                 key = query.get("key", [""])[0] or self.headers.get("X-Admin-Key", "")
-                if key != ADMIN_KEY:
+                if not _admin_key_ok(key):
                     raise ApiError(403, "Forbidden")
                 try:
                     errs = error_bot.get_recent_errors(20)
@@ -742,7 +754,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self._ok(row_to_dict(row))
 
     def _api_products_create(self):
-        if self.headers.get("X-Admin-Key", "") != ADMIN_KEY:
+        if not _admin_key_ok(self.headers.get("X-Admin-Key", "")):
             raise ApiError(403, "Admin key required (X-Admin-Key header)")
         body = self._read_json()
         name = str(body.get("name", "")).strip()
@@ -785,7 +797,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self._ok(row_to_dict(row), status=201)
 
     def _api_product_update(self, product_id):
-        if self.headers.get("X-Admin-Key", "") != ADMIN_KEY:
+        if not _admin_key_ok(self.headers.get("X-Admin-Key", "")):
             raise ApiError(403, "Admin key required (X-Admin-Key header)")
         body = self._read_json()
         with _db_lock:
@@ -810,7 +822,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self._ok(updated)
 
     def _api_product_delete(self, product_id):
-        if self.headers.get("X-Admin-Key", "") != ADMIN_KEY:
+        if not _admin_key_ok(self.headers.get("X-Admin-Key", "")):
             raise ApiError(403, "Admin key required (X-Admin-Key header)")
         with _db_lock:
             conn = get_db()
@@ -1611,7 +1623,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         move records an order_status_history event and stamps updated_at.
         """
         key = query.get("key", [""])[0] or self.headers.get("X-Admin-Key", "")
-        if key != ADMIN_KEY:
+        if not _admin_key_ok(key):
             raise ApiError(403, "Forbidden")
         body = self._read_json()
         status = str(body.get("status", "")).strip().lower()
@@ -1922,7 +1934,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         top 10 products by units sold (with gross revenue) and the user count.
         """
         key = query.get("key", [""])[0] or self.headers.get("X-Admin-Key", "")
-        if key != ADMIN_KEY:
+        if not _admin_key_ok(key):
             raise ApiError(403, "Forbidden")
         with _db_lock:
             conn = get_db()
@@ -1985,7 +1997,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         """Admin-key auth, same as /api/admin/stats: ?key=<ADMIN_KEY> or
         X-Admin-Key header. Raises ApiError(403) otherwise."""
         key = query.get("key", [""])[0] or self.headers.get("X-Admin-Key", "")
-        if key != ADMIN_KEY:
+        if not _admin_key_ok(key):
             raise ApiError(403, "Forbidden")
 
     def _validate_promo_fields(self, body):
