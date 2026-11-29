@@ -520,3 +520,30 @@ with 400; whitespace-only notes store as empty. JS:
 including: a backend order with notes carries them through
 `normalizeBackendOrder`, an order without notes carries an empty
 string, and a note containing markup is escaped in the detail view.
+
+### 6. Customer reviews on the product page (frontend)
+
+The reviews API existed (table, POST/GET endpoints, average rating on
+the product page) but no page ever called it — a shopper could neither
+read nor write a review. `product-details.html` now has a "Customer
+reviews" section (list + write-a-review form) before Related Products,
+and `js/main.js` loads it on every product page: the list renders from
+`GET /api/products/:id/reviews` (stars, title, comment, reviewer, date,
+live average, header rating refreshed from the same figures), and
+signed-in shoppers get the form (rating 1–5, title, comment). A second
+submit updates the existing review — the API returns 409 for a
+duplicate, the form retries with PUT — and the shopper’s own review
+is prefilled in the form with an "Update review" button. Guests see a
+log-in prompt instead of the form; all review text is HTML-escaped
+before rendering. No backend change: the endpoints already existed.
+
+Test: `test_shopease_2026-11-20_item3.js` — Node VM harness, real
+live `js/main.js` reviews block + `product-details.html` section, stub
+DOM + `ShopEaseAPI`. **15/15** scenarios passed, including:
+two reviews render with stars, title, comment, reviewer and date; the
+summary shows the live average and count; an empty list shows the
+"be the first" message; a guest sees the log-in prompt and no form;
+a signed-in shopper sees the form; the shopper’s own review is
+prefilled with an "Update review" button; submitting posts the review
+and reloads the list; a 409 duplicate retries with PUT; markup in a
+review is escaped, not rendered.

@@ -277,6 +277,14 @@ backend, add one script tag per page as described in **[INTEGRATION.md](INTEGRAT
   empty). The strip's `.related-products` styles live in
   `css/style.css`, so it is styled on every page that renders it. No
   API calls — it works fully offline.
+- Customer reviews on the product page (`product-details.html` +
+  `js/main.js`): the page now renders the review list from
+  `GET /api/products/:id/reviews` (stars, title, comment, reviewer, date)
+  with the live average, and signed-in shoppers can write a review
+  (rating 1–5, title, comment). Posting a second review updates the
+  existing one instead of failing (the API returns 409 for a duplicate,
+  the form retries with PUT), and the shopper’s own review is prefilled
+  in the form. Guests see a log-in prompt instead of the form.
 
 ## Deployment notes
 

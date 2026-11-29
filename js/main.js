@@ -221,6 +221,7 @@ function loadProductDetails() {
         RecentlyViewed.record(currentProduct);
     }
     loadRelatedProducts(currentProduct);
+    loadProductReviews(productId);
 }
 
 
@@ -1449,3 +1450,198 @@ function setupCategoryCounts() {
     });
 }
 
+/* ===== REVIEWS BLOCK START ===== */
+
+/* =========================================
+   PRODUCT REVIEWS (product-details.html)
+   The reviews API existed (GET/POST/PUT /api/products/:id/reviews) but
+   no page ever called it — the product page showed only the average
+   rating. This wires it up: the list renders from the API, and a
+   signed-in shopper can write a review (a second submit updates the
+   existing review instead of failing on the API's 409).
+========================================= */
+
+/* Escape user-typed review text before it goes into innerHTML. */
+function escReviewHtml(value) {
+    return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+
+function renderProductReviews(items, average, total) {
+    const list = document.getElementById("reviewsList");
+    const summary = document.getElementById("reviewsSummary");
+
+    if (summary) {
+        summary.textContent =
+            total > 0
+                ? total + (total === 1 ? " review" : " reviews") +
+                    (average ? " \u00b7 average " + average + "/5" : "")
+                : "No reviews yet \u2014 be the first to review this product.";
+    }
+
+    if (!list) {
+        return;
+    }
+
+    if (!items || items.length === 0) {
+        list.innerHTML = "";
+        return;
+    }
+
+    list.innerHTML = items.map(function (r) {
+        const when = String(r.created_at || "").slice(0, 10);
+        return (
+            '<article class="review-card">' +
+            '<div class="review-card-head"><span class="review-stars">' +
+            createStars(r.rating) +
+            "</span><strong>" + escReviewHtml(r.title) + "</strong></div>" +
+            "<p>" + escReviewHtml(r.comment) + "</p>" +
+            '<div class="review-meta">' + escReviewHtml(r.user_name || "ShopEase customer") +
+            (when ? " \u00b7 " + when : "") +
+            (r._own ? " \u00b7 Your review" : "") +
+            "</div></article>"
+        );
+    }).join("");
+}
+
+
+async function loadProductReviews(productId) {
+    const section = document.getElementById("productReviewsSection");
+
+    if (!section) {
+        return;
+    }
+
+    const formWrap = document.getElementById("reviewFormWrap");
+    const loginPrompt = document.getElementById("reviewsLoginPrompt");
+    const form = document.getElementById("reviewForm");
+
+    if (typeof ShopEaseAPI === "undefined" || !ShopEaseAPI.getReviews) {
+        const summary = document.getElementById("reviewsSummary");
+        if (summary) {
+            summary.textContent = "Reviews are unavailable offline.";
+        }
+        return;
+    }
+
+    /* Whose review is whose, so the shopper's own review can be marked
+       and prefilled for editing. */
+    let myId = null;
+
+    try {
+        if (ShopEaseAPI.isLoggedIn) {
+            const me = await ShopEaseAPI.getProfile();
+            myId = me && me.user ? me.user.id : (me ? me.id : null);
+        }
+    } catch (e) {
+        myId = null;
+    }
+
+    if (formWrap) {
+        formWrap.hidden = !ShopEaseAPI.isLoggedIn;
+    }
+
+    if (loginPrompt) {
+        loginPrompt.hidden = !!ShopEaseAPI.isLoggedIn;
+    }
+
+    try {
+        const data = await ShopEaseAPI.getReviews(productId, { per_page: 10 });
+        const items = (data.items || []).map(function (r) {
+            r._own = myId !== null && Number(r.user_id) === Number(myId);
+            return r;
+        });
+
+        renderProductReviews(items, data.average_rating, data.total);
+
+        /* The header rating comes from the (possibly stale) catalog, so
+           refresh it from the live review figures too. */
+        const ratingText = document.getElementById("productRatingText");
+
+        if (ratingText && data.total > 0) {
+            ratingText.textContent =
+                data.average_rating + " (" + data.total +
+                (data.total === 1 ? " review)" : " reviews)");
+        }
+
+        /* Prefill the form with the shopper's own review, if any — the
+           submit then updates it instead of posting a duplicate. */
+        const own = items.find(function (r) { return r._own; });
+
+        if (own && form) {
+            const rating = document.getElementById("reviewRating");
+            const title = document.getElementById("reviewTitle");
+            const comment = document.getElementById("reviewComment");
+            const button = document.getElementById("reviewSubmitButton");
+
+            if (rating) rating.value = String(own.rating);
+            if (title) title.value = own.title || "";
+            if (comment) comment.value = own.comment || "";
+            if (button) button.textContent = "Update review";
+        }
+    } catch (e) {
+        const summary = document.getElementById("reviewsSummary");
+
+        if (summary) {
+            summary.textContent = "Could not load reviews.";
+        }
+    }
+
+    if (form && !form.dataset.reviewsBound) {
+        form.dataset.reviewsBound = "1";
+        form.addEventListener("submit", function (event) {
+            submitProductReview(event, productId);
+        });
+    }
+}
+
+
+async function submitProductReview(event, productId) {
+    if (event && event.preventDefault) {
+        event.preventDefault();
+    }
+
+    const message = document.getElementById("reviewFormMessage");
+    const rating = document.getElementById("reviewRating");
+    const title = document.getElementById("reviewTitle");
+    const comment = document.getElementById("reviewComment");
+
+    const review = {
+        rating: Number(rating ? rating.value : 0),
+        title: (title ? title.value : "").trim(),
+        comment: (comment ? comment.value : "").trim()
+    };
+
+    if (message) {
+        message.textContent = "";
+    }
+
+    try {
+        try {
+            await ShopEaseAPI.addReview(productId, review);
+        } catch (e) {
+            /* One review per shopper: a 409 means "update it instead". */
+            if (/already reviewed/i.test(e.message || "")) {
+                await ShopEaseAPI.updateReview(productId, review);
+            } else {
+                throw e;
+            }
+        }
+
+        if (message) {
+            message.textContent = "Thanks \u2014 your review is live.";
+        }
+
+        await loadProductReviews(productId);
+    } catch (e) {
+        if (message) {
+            message.textContent = e.message || "Could not save your review.";
+        }
+    }
+}
+
+/* ===== REVIEWS BLOCK END ===== */
