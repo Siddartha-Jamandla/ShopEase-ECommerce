@@ -2303,6 +2303,7 @@
                 status: o.status || "placed",
                 promo_code: o.promo_code || "",
                 delivery_notes: o.delivery_notes || "",
+                estimated_delivery: o.estimated_delivery || "",
                 _backend: true
 
             };
@@ -2778,6 +2779,9 @@
                         ${customer.pincode || ""}
                         ${order.delivery_notes
                             ? `<br><strong>Delivery instructions:</strong> ${escHtml(order.delivery_notes)}`
+                            : ""}
+                        ${order.estimated_delivery
+                            ? `<br><strong>Expected delivery:</strong> ${formatOrderDate(order.estimated_delivery)}`
                             : ""}
 
                     </div>

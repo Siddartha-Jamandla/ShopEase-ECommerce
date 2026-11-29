@@ -547,3 +547,32 @@ a signed-in shopper sees the form; the shopper’s own review is
 prefilled with an "Update review" button; submitting posts the review
 and reloads the list; a 409 duplicate retries with PUT; markup in a
 review is escaped, not rendered.
+
+---
+
+## Daily upgrade — 2026-11-23 (IST): estimated delivery date at checkout
+
+Checkout now stores `orders.estimated_delivery` — the order date + 4 days
+(`YYYY-MM-DD`, `ESTIMATED_DELIVERY_DAYS = 4`), computed server-side from
+UTC, never trusted from the client. Added to `schema.sql` + an
+`_ensure_column` migration (old orders backfill to `""`), exposed by the
+order view on create/get/list, copied by `js/checkout.js` onto the local
+order for the success page, and shown as "Expected delivery by 27 November
+2026" in the order-success Delivery box (existing `formatDate`) and as
+"Expected delivery: 27 Nov 2026" in the My Orders detail (existing
+`formatOrderDate`, carried through `normalizeBackendOrder`). Orders placed
+before this field existed show the old "Estimated within 3–7 business days"
+fallback on the success page and nothing in My Orders.
+
+Test: `test_se4.py` — live backend on a scratch DB. **11/11** backend
+checks passed, including: checkout sets the date to today + 4 days
+(2026-11-27), fee + notes still work, order detail and list carry the
+date, free-shipping orders get it too, and the old-DB migration (LIVE
+schema with no `estimated_delivery`) gains the column on startup with
+pre-existing orders defaulting to `""`. JS: `test_se4_js.js` — Node
+harness, real live `my-orders.html` / `order-success.html` inline scripts.
+**8/8** scenarios passed, including: the date carries through
+`normalizeBackendOrder`, a missing date becomes `""`, fee + notes still
+carried, both date formatters render 2026-11-27, both detail templates show
+the date, and `checkout.js` copies it from the checkout payload.
+`node --check` clean on `js/checkout.js` and both pages' inline scripts.

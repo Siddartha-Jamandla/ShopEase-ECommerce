@@ -44,6 +44,10 @@ ADMIN_KEY = os.environ.get("SHOPEASE_ADMIN_KEY", "admin-secret-change-me")
 FREE_SHIPPING_THRESHOLD = 999
 SHIPPING_FEE = 99
 
+# Expected delivery: the order date + this many days. The server sets
+# it at checkout and the success page / My Orders show it.
+ESTIMATED_DELIVERY_DAYS = 4
+
 # ---------------------------------------------------------------- database
 
 _db_lock = threading.Lock()
@@ -90,6 +94,7 @@ def init_db():
         _ensure_column(conn, "orders", "discount_amount", "discount_amount REAL NOT NULL DEFAULT 0")
         _ensure_column(conn, "orders", "shipping_fee", "shipping_fee REAL NOT NULL DEFAULT 0")
         _ensure_column(conn, "orders", "delivery_notes", "delivery_notes TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "orders", "estimated_delivery", "estimated_delivery TEXT NOT NULL DEFAULT ''")
         _ensure_updated_at_column(conn)
         _backfill_status_history(conn)
         conn.commit()
@@ -1336,6 +1341,9 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         # Delivery instructions ride along with the order, like the
         # shipping snapshot above.
         order["delivery_notes"] = order.get("delivery_notes", "") or ""
+        # Expected delivery date ("" for orders placed before this
+        # field existed — the migration backfills the column).
+        order["estimated_delivery"] = order.get("estimated_delivery", "") or ""
         return order
 
     def _api_checkout(self):
@@ -1426,17 +1434,22 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             # all while the page showed ₹99 below ₹999.)
             shipping_fee = 0 if subtotal == 0 or subtotal >= FREE_SHIPPING_THRESHOLD else SHIPPING_FEE
             total = round(subtotal + shipping_fee - discount, 2)
+            # Expected delivery is decided by the server, never the
+            # client: the order date + ESTIMATED_DELIVERY_DAYS.
+            estimated_delivery = (datetime.now(timezone.utc)
+                                + timedelta(days=ESTIMATED_DELIVERY_DAYS)).date().isoformat()
             ship = shipping or address_shipping or {}
             cur = conn.execute(
                 "INSERT INTO orders (user_id, total, status, shipping_name,"
                 " shipping_address, shipping_city, shipping_state,"
                 " shipping_pincode, shipping_phone, promo_code, discount_amount,"
-                " shipping_fee, delivery_notes)"
-                " VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " shipping_fee, delivery_notes, estimated_delivery)"
+                " VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (user_id, total, ship.get("name", ""), ship.get("address", ""),
                  ship.get("city", ""), ship.get("state", ""),
                  ship.get("pincode", ""), ship.get("phone", ""),
-                 applied_code, discount, shipping_fee, delivery_notes))
+                 applied_code, discount, shipping_fee, delivery_notes,
+                 estimated_delivery))
             order_id = cur.lastrowid
             conn.execute(
                 "INSERT INTO order_status_history (order_id, status) VALUES (?, 'placed')",

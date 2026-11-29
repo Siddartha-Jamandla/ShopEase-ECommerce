@@ -461,7 +461,8 @@ async function applyCoupon() {
 
     input.disabled = true;
 
-    calculateCheckoutTotal();
+    calculateCheckoutTotal();
+
 
 }
 
@@ -1110,6 +1111,10 @@ async function placeOrder() {
                     payload.data.shipping_fee !== undefined
                         ? Number(payload.data.shipping_fee)
                         : order.shipping;
+
+                /* The server also decides the expected delivery date. */
+                order.estimated_delivery =
+                    payload.data.estimated_delivery || "";
 
             }
 

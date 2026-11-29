@@ -1102,7 +1102,9 @@
 
                             <p>
                                 Standard Delivery<br>
-                                Estimated within 3–7 business days
+                                ${latestOrder.estimated_delivery
+                                    ? `Expected delivery by ${formatDate(latestOrder.estimated_delivery)}`
+                                    : "Estimated within 3–7 business days"}
                             </p>
 
                         </div>
