@@ -596,3 +596,42 @@ product create and the admin order-status move; correct key → 200/201 on all
 four; empty key → 403; a key sharing the correct prefix but a wrong suffix →
 403; the promo-code list (via `_require_admin_key`) → 403 wrong / 200 right;
 and a source check that no `!= ADMIN_KEY` comparison remains in `app.py`.
+
+
+---
+
+## Daily upgrade — 2026-11-30 (IST): literal product search (SE1)
+
+Public product search treated `%` and `_` as LIKE wildcards, so searching
+`100%` matched every product containing `100` plus anything, and a bare `%`
+matched everything. A `_like_escape` helper (helpers section, mirroring
+LearnHub's) now escapes backslash, `%` and `_`, and both public search sites
+use it with `ESCAPE '\'`: `GET /api/products?q=` (`_api_products_list`)
+and the ranked `GET /api/products/suggest` (`_api_products_suggest`,
+prefix/contains patterns plus all four LIKEs in the ranked query). Search
+terms now match literally; normal search and suggestion ranking are
+unchanged.
+
+Test: `test_shopease_2026-11-30_item1.py` — live backend on a scratch DB.
+PLACEHOLDER checks — see the test run.
+
+
+---
+
+## Daily upgrade — 2026-11-30 (IST): estimated delivery on checkout (SE2)
+
+The checkout page only showed the delivery estimate after the order was
+placed (order-success page / My Orders). The order summary now shows
+"Estimated delivery: <date>" before placing the order: `checkout.html`
+gains the row (after Shipping), and `js/checkout.js` fills it on load
+via `showEstimatedDeliveryDate()` with today + 4 days — the same rule
+the server uses for the order's `estimated_delivery` (order date + 4
+days). Frontend only; `backend/app.py` untouched.
+
+Test: `test_shopease_2026-11-30_item2.py` — snapshot files served by the
+live backend on a scratch DB, plus `node --check` on `js/checkout.js`.
+**11/11** checks passed, including: `node --check` clean; the real
+`showEstimatedDeliveryDate()` run in Node against a stubbed document
+fills "4 Dec 2026" (today + 4 days); the served `/checkout.html` (200)
+contains the Estimated delivery row; a real order through the live
+backend gets `estimated_delivery` 2026-12-04, the same day the JS shows.

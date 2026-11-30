@@ -64,6 +64,34 @@ function initializeCheckout() {
 
     calculateCheckoutTotal();
 
+    showEstimatedDeliveryDate();
+
+}
+
+
+/* Show the estimated delivery date in the order summary before the
+   order is placed: today + 4 days, the same rule the server uses for
+   `estimated_delivery` on the created order (order date + 4 days). */
+function showEstimatedDeliveryDate() {
+
+    const deliveryElement =
+        document.getElementById(
+            "checkoutDeliveryDate"
+        );
+
+    if (!deliveryElement) {
+        return;
+    }
+
+    const deliveryDate = new Date();
+    deliveryDate.setDate(deliveryDate.getDate() + 4);
+
+    deliveryElement.textContent =
+        deliveryDate.toLocaleDateString(
+            "en-IN",
+            { day: "numeric", month: "short", year: "numeric" }
+        );
+
 }
 
 

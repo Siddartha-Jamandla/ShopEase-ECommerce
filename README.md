@@ -82,9 +82,9 @@ Auth: send `Authorization: Bearer <token>` (token returned by register/login).
 | Method | Endpoint              | Auth | Description |
 |--------|-----------------------|------|-------------|
 | GET    | `/api/health`         | –    | Liveness check → `{status:"ok", time}` |
-| GET    | `/api/products`       | –    | List products. Filters: `?category=`, `?q=` (alias `?search=`), `?min_price=` / `?max_price=` (numbers ≥ 0, min ≤ max, else 400). Sort: `?sort=newest\|price_asc\|price_desc\|name_asc\|name_desc\|rating_asc\|rating_desc` (unrated products sort last). Pagination: `?page=&per_page=` (1–100, default 20) → `{items, page, per_page, total, total_pages}`; plain array otherwise |
+| GET    | `/api/products`       | –    | List products. Filters: `?category=`, `?q=` (alias `?search=`), `?min_price=` / `?max_price=` (numbers ≥ 0, min ≤ max, else 400). Search terms match literally: `%` and `_` in `?q=` match themselves, not as wildcards. Sort: `?sort=newest\|price_asc\|price_desc\|name_asc\|name_desc\|rating_asc\|rating_desc` (unrated products sort last). Pagination: `?page=&per_page=` (1–100, default 20) → `{items, page, per_page, total, total_pages}`; plain array otherwise |
 | GET    | `/api/products/:id`   | –    | Single product (404 if missing); includes `average_rating` and `review_count` |
-| GET    | `/api/products/suggest` | –    | Search suggestions for the header autocomplete: `?q=` (empty query → `[]`), `?limit=` (1–8, default 5) → `[{id, name, price, image_url, category, stock}]`, name-prefix first, then name-contains, then description; in-stock first |
+| GET    | `/api/products/suggest` | –    | Search suggestions for the header autocomplete: `?q=` (empty query → `[]`), `?limit=` (1–8, default 5) → `[{id, name, price, image_url, category, stock}]`, name-prefix first, then name-contains, then description; in-stock first. Search terms match literally (`%` and `_` match themselves, not as wildcards). |
 | GET    | `/api/products/:id/related` | – | Related products: same category, excludes the product itself, in-stock first, then rating desc, then name; `?limit=` (1–8, default 4); 404 if the product is missing |
 | POST   | `/api/products/:id/notify-me` | – | Back-in-stock alert: `{email}` (no login needed) → `{subscribed, already_registered, product_id, email}`. 404 if the product is missing; 400 for a missing/invalid email, and 400 when the product is in stock (there is nothing to wait for). Re-registering the same email+product returns 200 without a duplicate row. The alert list is never exposed by any endpoint |
 | GET    | `/api/products/:id/reviews` | – | Reviews for a product (paginated, newest first) → `{items, page, per_page, total, total_pages, average_rating}`; each item has `user_name` |
@@ -248,6 +248,7 @@ backend, add one script tag per page as described in **[INTEGRATION.md](INTEGRAT
   rejected code stops the order instead of saving it locally. A
   delivery-instructions box (optional, 500 chars) is sent as
   `delivery_notes` and the server-set `estimated_delivery` (order date + 4 days) are shown on the order-success page and in My Orders.
+  The checkout summary also shows the estimated delivery date (today + 4 days) before the order is placed, matching the server rule.
   Signed-in
   shoppers can pick a saved address (`GET /api/addresses`) to fill the form.
 
