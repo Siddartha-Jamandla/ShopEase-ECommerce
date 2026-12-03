@@ -634,3 +634,18 @@ live backend on a scratch DB, plus `node --check` on `js/checkout.js`.
 fills "4 Dec 2026" (today + 4 days); the served `/checkout.html` (200)
 contains the Estimated delivery row; a real order through the live
 backend gets `estimated_delivery` 2026-12-04, the same day the JS shows.
+
+
+---
+
+## Daily upgrade — 2026-12-01 (IST): literal admin customer search (SE3)
+
+The admin customer search (`GET /api/admin/customers?q=`,
+`_api_admin_customers`) had the same LIKE-wildcard hole as the public
+search: a `%` in the query matched every customer. It now reuses SE1's
+`_like_escape` helper with `ESCAPE '\'` on both the name and email
+clauses, so admin searches match literally. (Built 2026-11-30, rebased
+onto live head cf4ea875 + SE1 and pushed 2026-12-01; push order SE1
+then SE3.)
+
+Test: `test_shopease_2026-12-01_item3.py` — live backend on a scratch DB (re-run 2026-12-01). **15/15** checks passed: health 200; SE1's helper still present; admin-customers search uses `ESCAPE`; registered `Perc%ent`/`Under_score`/`Plain` users; admin list returns all users; bare `%`/`_` find only the matching user; literal `Perc%ent`/`Under_score` searches work; plain search still works; no-match search returns empty; public bare-`%` search still literal in this snapshot.

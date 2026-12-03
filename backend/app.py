@@ -1766,7 +1766,8 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         """Admin: every registered customer with order stats.
 
         Admin-key auth (?key= or X-Admin-Key). Filters: ?q= matches name or
-        email (case-insensitive). Pagination: ?page=&per_page= (per_page
+        email (case-insensitive; `%` and `_` match literally, not as
+        wildcards). Pagination: ?page=&per_page= (per_page
         capped at 50). Each customer carries order_count, total_spent (INR,
         non-cancelled orders only) and last_order_at (null when never
         ordered). Ordered by total spent, highest first.
@@ -1787,8 +1788,8 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         per_page = min(per_page, 50)
         where, params = "", []
         if search:
-            where = " WHERE u.name LIKE ? OR u.email LIKE ?"
-            params = [f"%{search}%", f"%{search}%"]
+            where = " WHERE u.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\'"
+            params = [f"%{_like_escape(search)}%", f"%{_like_escape(search)}%"]
         base = """FROM users u
                   LEFT JOIN orders o
                     ON o.user_id = u.id AND o.status != 'cancelled'"""
