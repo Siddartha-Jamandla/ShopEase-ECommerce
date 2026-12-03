@@ -1083,6 +1083,19 @@ function stockBadgeHtml(product) {
 
 }
 
+/* Same rule as the badge: known stock, numeric, <= 0. Unknown stock
+   (offline fallback products carry none) never counts as out. */
+function isOutOfStock(product) {
+
+    const stock =
+        product && product.stock != null
+            ? Number(product.stock)
+            : null;
+
+    return stock != null && !isNaN(stock) && stock <= 0;
+
+}
+
 
 function createProductCard(product) {
 
@@ -1197,9 +1210,10 @@ function createProductCard(product) {
                 <button
                     class="add-to-cart-btn"
                     data-product-id="${product.id}"
+                    ${isOutOfStock(product) ? "disabled" : ""}
                 >
                     <i class="fa-solid fa-cart-shopping"></i>
-                    Add to Cart
+                    ${isOutOfStock(product) ? "Out of Stock" : "Add to Cart"}
                 </button>
 
             </div>
@@ -1319,6 +1333,8 @@ function initializeProductButtons() {
                 const product = getProductById(productId);
 
                 if (!product) return;
+
+                if (isOutOfStock(product)) return;
 
 
                 let cart =

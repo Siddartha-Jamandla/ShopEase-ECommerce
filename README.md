@@ -310,3 +310,14 @@ backend, add one script tag per page as described in **[INTEGRATION.md](INTEGRAT
 - Admin-key checks are timing-safe (`secrets.compare_digest` via `_admin_key_ok`)
   on every admin endpoint — a wrong key takes the same time whatever its prefix.
 - Keep `backend/.env` out of git (see `.gitignore`).
+
+## Daily upgrade — 2026-12-01 (IST): out-of-stock products cannot be added to the cart (SE4)
+
+Product cards already showed an "Out of stock" badge, but the Add to
+Cart button stayed live — clicking it put an out-of-stock item into the
+cart and it only failed later at checkout. The grid now renders the
+button `disabled` with the label "Out of Stock" (`isOutOfStock()` in
+`js/products.js`, the same known-stock rule as the badge; unknown stock
+never counts as out), the click handler guards the same check, and
+`css/components.css` styles the disabled button grey and flat. The
+product-details page already hid its buttons when out of stock.

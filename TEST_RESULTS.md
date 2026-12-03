@@ -649,3 +649,30 @@ onto live head cf4ea875 + SE1 and pushed 2026-12-01; push order SE1
 then SE3.)
 
 Test: `test_shopease_2026-12-01_item3.py` — live backend on a scratch DB (re-run 2026-12-01). **15/15** checks passed: health 200; SE1's helper still present; admin-customers search uses `ESCAPE`; registered `Perc%ent`/`Under_score`/`Plain` users; admin list returns all users; bare `%`/`_` find only the matching user; literal `Perc%ent`/`Under_score` searches work; plain search still works; no-match search returns empty; public bare-`%` search still literal in this snapshot.
+
+
+---
+
+## Daily upgrade — 2026-12-01 (IST): out-of-stock products cannot be added to the cart (SE4)
+
+Product cards showed an "Out of stock" badge but the Add to Cart button
+stayed enabled, so an out-of-stock item could enter the localStorage
+cart and only fail at checkout. `createProductCard` in
+`js/products.js` now renders the button `disabled` with the label "Out
+of Stock" when `isOutOfStock(product)` is true (known stock <= 0;
+unknown stock never counts as out), the click handler in
+`initializeProductButtons` returns early for the same check, and
+`.add-to-cart-btn:disabled` in `css/components.css` greys the button
+out. The product-details page already hid its buttons when out of
+stock, so this closes the same hole on the shop grid.
+
+Test: `test_shopease_2026-12-01_item4.py` — `node --check` on the
+changed JS, the real card template rendered in Node for stock 0 / 3 /
+null / -1, and a live-backend scratch-DB check. **13/13** checks
+passed: `node --check` clean; `isOutOfStock` helper + disabled/label
+template + click guard present; the `:disabled` style present and
+`css/components.css` still CRLF; rendered cards: stock 0 and -1 show
+a disabled "Out of Stock" button, stock 3 and null show an enabled
+"Add to Cart" button with the right badge; the live server still
+rejects a stock-0 cart add (400 "Only 0 in stock") and accepts a
+stock-5 add (201).

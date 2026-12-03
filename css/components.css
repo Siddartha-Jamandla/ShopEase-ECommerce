@@ -343,6 +343,14 @@
     box-shadow: 0 12px 24px rgba(249, 115, 22, 0.22);
 }
 
+.add-to-cart-btn:disabled {
+    background: #e2e8f0;
+    color: #64748b;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .quick-view-btn {
     display: inline-flex;
     align-items: center;
