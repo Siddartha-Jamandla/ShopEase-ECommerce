@@ -612,8 +612,7 @@ prefix/contains patterns plus all four LIKEs in the ranked query). Search
 terms now match literally; normal search and suggestion ranking are
 unchanged.
 
-Test: `test_shopease_2026-11-30_item1.py` — live backend on a scratch DB.
-PLACEHOLDER checks — see the test run.
+Test: `test_shopease_2026-12-01_item1.py` — live backend on a scratch DB (rebuilt 2026-11-30, rebased onto live head cf4ea875 and re-run 2026-12-01). **16/16** checks passed: health 200; `_like_escape` present and used with `ESCAPE` in both the list and suggest queries; seeded `100%`/`Under_score` products; literal `100%`/`Under_score` searches find them; a bare `%`/`_` returns only literal matches, not the whole catalog; plain `cotton` search and suggest ranking still work.
 
 
 ---

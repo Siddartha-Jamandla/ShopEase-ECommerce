@@ -254,6 +254,19 @@ def utcnow():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _like_escape(text: str) -> str:
+    """Escape a user search term for a SQL LIKE pattern.
+
+    `%` and `_` are wildcards in LIKE and backslash is the escape character,
+    so a search for e.g. "100%" would otherwise match every product
+    containing "100" plus anything. Escaping them makes the search
+    literal; callers wrap the result in %...% and add ESCAPE backslash.
+    """
+    return (text.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_"))
+
+
 class ApiError(Exception):
     def __init__(self, status, message):
         super().__init__(message)
@@ -641,8 +654,8 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             clauses.append("category = ?")
             params.append(category)
         if search:
-            clauses.append("(name LIKE ? OR description LIKE ?)")
-            params += [f"%{search}%", f"%{search}%"]
+            clauses.append("(name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
+            params += [f"%{_like_escape(search)}%", f"%{_like_escape(search)}%"]
         if min_price is not None:
             clauses.append("price >= ?")
             params.append(min_price)
@@ -690,17 +703,17 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             raise ApiError(400, "'limit' must be an integer")
         if not 1 <= limit <= 8:
             raise ApiError(400, "'limit' must be between 1 and 8")
-        prefix, contains = q + "%", "%" + q + "%"
+        prefix, contains = _like_escape(q) + "%", "%" + _like_escape(q) + "%"
         with _db_lock:
             conn = get_db()
             rows = conn.execute(
                 """SELECT id, name, price, image_url, category, stock
                    FROM products
-                   WHERE name LIKE ? COLLATE NOCASE
-                      OR description LIKE ? COLLATE NOCASE
+                   WHERE name LIKE ? ESCAPE '\\' COLLATE NOCASE
+                      OR description LIKE ? ESCAPE '\\' COLLATE NOCASE
                    ORDER BY CASE
-                       WHEN name LIKE ? COLLATE NOCASE THEN 0
-                       WHEN name LIKE ? COLLATE NOCASE THEN 1
+                       WHEN name LIKE ? ESCAPE '\\' COLLATE NOCASE THEN 0
+                       WHEN name LIKE ? ESCAPE '\\' COLLATE NOCASE THEN 1
                        ELSE 2 END,
                        (stock <= 0), name COLLATE NOCASE ASC
                    LIMIT ?""",
