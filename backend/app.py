@@ -287,6 +287,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self._cors_headers()
+        self._security_headers()
         self.end_headers()
         self.wfile.write(body)
 
@@ -294,6 +295,19 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Admin-Key")
+
+    def _security_headers(self):
+        # Sent on every response (JSON API, OPTIONS, static files,
+        # 404 page): stop MIME sniffing, block framing by other
+        # sites, trim referrer leakage, and switch off device APIs
+        # the storefront never uses. No CSP: pages rely on inline
+        # scripts/styles, so a strict policy would break them.
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy",
+                         "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy",
+                         "camera=(), microphone=(), geolocation=()")
 
     def _ok(self, payload, status=200):
         self._send_json(status, {"ok": True, "data": payload})
@@ -321,6 +335,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self._cors_headers()
+        self._security_headers()
         self.end_headers()
 
     def do_GET(self):
@@ -2397,12 +2412,14 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self._cors_headers()
+                self._security_headers()
                 self.end_headers()
                 self.wfile.write(body)
                 return
             self.send_response(404)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self._cors_headers()
+            self._security_headers()
             self.end_headers()
             self.wfile.write(b"<h1>404 - Not Found</h1>")
             return
@@ -2413,6 +2430,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype or "application/octet-stream")
         self.send_header("Content-Length", str(len(body)))
         self._cors_headers()
+        self._security_headers()
         self.end_headers()
         self.wfile.write(body)
 

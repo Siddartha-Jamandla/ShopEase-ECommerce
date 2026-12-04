@@ -676,3 +676,21 @@ a disabled "Out of Stock" button, stock 3 and null show an enabled
 "Add to Cart" button with the right badge; the live server still
 rejects a stock-0 cart add (400 "Only 0 in stock") and accepts a
 stock-5 add (201).
+---
+
+## Daily upgrade — 2026-12-04 (IST): security headers on every response (SE1)
+
+`backend/app.py` had CORS headers but no security headers at all. A
+new `_security_headers()` helper now sends `X-Content-Type-Options:
+nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy:
+strict-origin-when-cross-origin`, and `Permissions-Policy:
+camera=(), microphone=(), geolocation=()` alongside `_cors_headers()`
+at all five response sites (`_send_json`, `do_OPTIONS`, and the three
+`_serve_static` paths), so API JSON, preflight, static pages, and 404s
+are all covered.
+
+Test: `test_shopease_2026-12-04_item1.py` — item1 snapshot backend on
+a scratch DB, header checks on `/api/health`, `/api/products`, a 401
+login failure, an OPTIONS preflight, a static page, and a 404, plus
+regression checks that health/products still respond normally.
+**18/18** checks passed.

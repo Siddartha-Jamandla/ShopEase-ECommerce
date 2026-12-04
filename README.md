@@ -321,3 +321,14 @@ button `disabled` with the label "Out of Stock" (`isOutOfStock()` in
 never counts as out), the click handler guards the same check, and
 `css/components.css` styles the disabled button grey and flat. The
 product-details page already hid its buttons when out of stock.
+## Daily upgrade — 2026-12-04 (IST): security headers on every response (SE1)
+
+Every response the backend sends — JSON API, OPTIONS preflight, static
+files, and the branded 404 page — now carries `X-Content-Type-Options:
+nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy:
+strict-origin-when-cross-origin`, and a `Permissions-Policy` that
+switches off camera/microphone/geolocation. One `_security_headers()`
+helper sits next to `_cors_headers()` and is called at the same five
+response sites, so no path can forget it. No Content-Security-Policy
+yet: the pages rely on inline scripts and styles, and a strict policy
+would break them.
