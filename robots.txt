@@ -1,0 +1,14 @@
+# ShopEase storefront - crawlers welcome on public pages.
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /cart.html
+Disallow: /checkout.html
+Disallow: /login.html
+Disallow: /register.html
+Disallow: /profile.html
+Disallow: /my-orders.html
+Disallow: /wishlist.html
+
+Sitemap: /sitemap.xml

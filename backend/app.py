@@ -24,7 +24,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs, unquote, quote
 
 import error_bot  # local: automated error monitor + self-healing
 
@@ -266,6 +266,12 @@ def _like_escape(text: str) -> str:
                 .replace("%", "\\%")
                 .replace("_", "\\_"))
 
+
+def _xml_escape(text: str) -> str:
+    """Escape the five XML special characters (sitemap output)."""
+    return (text.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace('"', "&quot;")
+                .replace("'", "&apos;"))
 
 class ApiError(Exception):
     def __init__(self, status, message):
@@ -544,6 +550,9 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
 
             if path.startswith("/api/"):
                 raise ApiError(404, "Unknown API endpoint")
+
+            if path == "/sitemap.xml" and method == "GET":
+                return self._serve_sitemap()
 
             if method != "GET":
                 raise ApiError(405, "Method not allowed")
@@ -2388,6 +2397,58 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         return {"name": row["full_name"], "address": address,
                 "city": row["city"], "state": row["state"],
                 "pincode": row["pincode"], "phone": ""}
+
+    # -- sitemap -------------------------------------------------------------
+
+    def _serve_sitemap(self):
+        """Dynamic sitemap.xml: static pages, categories, products.
+
+        Absolute URLs are built from the request Host (plus
+        X-Forwarded-Proto behind a proxy), so the same code is
+        correct on localhost, PythonAnywhere, or any domain.
+        """
+        proto = (self.headers.get("X-Forwarded-Proto", "") or "http")
+        proto = proto.split(",")[0].strip() or "http"
+        host = self.headers.get("Host", "localhost")
+        base = f"{proto}://{host}"
+        pages = ["/", "/shop.html", "/categories.html", "/about.html",
+                 "/contact.html", "/faq.html", "/terms.html",
+                 "/privacy-policy.html"]
+        urls = [(base + page, None) for page in pages]
+        with _db_lock:
+            conn = get_db()
+            categories = [row[0] for row in conn.execute(
+                "SELECT DISTINCT category FROM products "
+                "ORDER BY category")]
+            products = conn.execute(
+                "SELECT id, created_at FROM products ORDER BY id"
+            ).fetchall()
+            conn.close()
+        for category in categories:
+            urls.append((f"{base}/shop.html?category={quote(category)}",
+                         None))
+        for row in products:
+            lastmod = (row["created_at"] or "")[:10] or None
+            urls.append((
+                f"{base}/product-details.html?id={row['id']}", lastmod))
+        lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                 '<urlset xmlns="http://www.sitemaps.org/schemas/'
+                 'sitemap/0.9">']
+        for loc, lastmod in urls:
+            lines.append("  <url>")
+            lines.append(f"    <loc>{_xml_escape(loc)}</loc>")
+            if lastmod:
+                lines.append(f"    <lastmod>{lastmod}</lastmod>")
+            lines.append("  </url>")
+        lines.append("</urlset>")
+        body = ("\n".join(lines) + "\n").encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/xml; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self._cors_headers()
+        self._security_headers()
+        self.end_headers()
+        self.wfile.write(body)
 
     # -- static files ----------------------------------------------------------
 

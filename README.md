@@ -344,3 +344,17 @@ combobox semantics (`role="combobox"`, `aria-expanded`,
 `aria-controls`, `aria-activedescendant`) and the dropdown is a
 `listbox` of `option`s with `aria-selected`, so screen readers follow
 the same highlight sighted keyboard users see.
+## Daily upgrade — 2026-12-04 (IST): dynamic sitemap.xml + robots.txt (SE3)
+
+ShopEase had neither a sitemap nor a robots file, so search engines
+had to discover product pages by crawling links. `GET /sitemap.xml`
+now generates the sitemap from the database on every request: the
+static pages, one `shop.html?category=...` URL per distinct product
+category, and one `product-details.html?id=...` URL per product with
+its creation date as `lastmod`. Absolute URLs are built from the
+request Host (and `X-Forwarded-Proto` behind a proxy), so the output
+is correct on localhost and on the live domain alike, and new
+products appear in the sitemap the moment they are added. A
+`robots.txt` at the repo root allows the public storefront, keeps
+crawlers out of the admin page, the API, and account/checkout pages,
+and points at the sitemap.

@@ -714,3 +714,23 @@ Node (first/last/wrap/empty cases), static wiring checks for the
 arrow-key handler, Enter branch, listbox/option/combobox attributes
 and CRLF preservation, and a live-backend health check on the
 cumulative snapshot. **22/22** checks passed.
+---
+
+## Daily upgrade — 2026-12-04 (IST): dynamic sitemap.xml + robots.txt (SE3)
+
+Neither file existed. `backend/app.py` now answers `GET
+/sitemap.xml` with a database-generated sitemap (static pages,
+distinct categories as `shop.html?category=...`, every product as
+`product-details.html?id=...` with `lastmod` from `created_at`),
+building absolute URLs from the Host header and
+`X-Forwarded-Proto`, XML-escaping every location. A new root
+`robots.txt` allows public pages, disallows admin/API/account/
+checkout paths, and references the sitemap; the existing static
+server serves it as `text/plain`.
+
+Test: `test_shopease_2026-12-04_item3.py` — item3 snapshot backend on
+a scratch DB: sitemap status/content-type, XML well-formedness,
+static/category/product URL coverage against the seeded catalogue,
+Host and forwarded-proto handling, `POST /sitemap.xml` rejected with
+405, robots.txt served with the expected rules, and health/products
+regression checks. **18/18** checks passed.
