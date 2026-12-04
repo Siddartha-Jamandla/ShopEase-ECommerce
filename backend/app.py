@@ -314,6 +314,11 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                          "strict-origin-when-cross-origin")
         self.send_header("Permissions-Policy",
                          "camera=(), microphone=(), geolocation=()")
+        self.send_header("Strict-Transport-Security",
+                         "max-age=31536000; includeSubDomains")
+        # Inline scripts/styles are used, so script/style keep
+        # 'unsafe-inline'; everything else is locked to self/https.
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'")
 
     def _ok(self, payload, status=200):
         self._send_json(status, {"ok": True, "data": payload})
@@ -343,6 +348,28 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self._cors_headers()
         self._security_headers()
         self.end_headers()
+
+
+    def do_HEAD(self):
+        # HEAD mirrors GET headers without a body (link checkers and
+        # SiteScore use it; otherwise BaseHTTPRequestHandler -> 501).
+        real_wfile = self.wfile
+        captured = []
+        class _Capture:
+            def write(self, data):
+                captured.append(data)
+                return len(data)
+            def flush(self):
+                pass
+        self.wfile = _Capture()
+        try:
+            self.do_GET()
+        finally:
+            self.wfile = real_wfile
+        raw = b"".join(captured)
+        head = raw.split(b"\r\n\r\n", 1)[0] + b"\r\n\r\n"
+        real_wfile.write(head)
+        real_wfile.flush()
 
     def do_GET(self):
         self._dispatch("GET")
