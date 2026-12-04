@@ -25,6 +25,11 @@ document.addEventListener(
             return;
         }
 
+        searchInput.setAttribute("role", "combobox");
+        searchInput.setAttribute("aria-autocomplete", "list");
+        searchInput.setAttribute("aria-expanded", "false");
+        searchInput.setAttribute("aria-controls", "search-suggestions");
+
 
         searchSubmit.addEventListener(
             "click",
@@ -44,7 +49,9 @@ document.addEventListener(
                     event.key === "Enter"
                 ) {
 
-                    searchProducts();
+                    if (!openActiveSuggestion()) {
+                        searchProducts();
+                    }
 
                 }
 
@@ -71,6 +78,16 @@ document.addEventListener(
                 ) {
 
                     hideSuggestions();
+
+                } else if (
+                    event.key === "ArrowDown" ||
+                    event.key === "ArrowUp"
+                ) {
+
+                    event.preventDefault();
+                    moveActiveSuggestion(
+                        event.key === "ArrowDown" ? 1 : -1
+                    );
 
                 }
 
@@ -143,6 +160,25 @@ function searchProducts() {
 
 let suggestionTimer = null;
 
+let activeSuggestion = -1;
+
+
+/* Next highlighted suggestion index for ArrowUp/ArrowDown.
+   Wraps around the ends; -1 means nothing is highlighted yet,
+   so ArrowDown lands on the first item and ArrowUp on the last. */
+function nextSuggestionIndex(current, count, delta) {
+
+    if (count <= 0) {
+        return -1;
+    }
+
+    if (current < 0) {
+        return delta > 0 ? 0 : count - 1;
+    }
+
+    return (current + delta + count) % count;
+}
+
 
 /* One self-contained <style> for the dropdown (no HTML edit needed). */
 function ensureSuggestionStyles() {
@@ -176,6 +212,9 @@ function ensureSuggestionStyles() {
         }
         .search-suggestions a:hover {
             background: #f3f4f6;
+        }
+        .search-suggestions a.active {
+            background: #eef2ff;
         }
         .search-suggestions img {
             width: 40px;
@@ -218,6 +257,73 @@ function hideSuggestions() {
     if (box) {
         box.remove();
     }
+
+    activeSuggestion = -1;
+
+    const input = document.getElementById("searchInput");
+
+    if (input) {
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+    }
+}
+
+
+function suggestionLinks() {
+
+    return Array.prototype.slice.call(
+        document.querySelectorAll(".search-suggestions a")
+    );
+}
+
+
+/* Move the keyboard highlight through the suggestion list and
+   mirror it into aria-selected / aria-activedescendant. */
+function moveActiveSuggestion(delta) {
+
+    const links = suggestionLinks();
+
+    if (!links.length) {
+        return;
+    }
+
+    activeSuggestion = nextSuggestionIndex(
+        activeSuggestion, links.length, delta
+    );
+
+    links.forEach(function (link, i) {
+
+        const active = i === activeSuggestion;
+
+        link.classList.toggle("active", active);
+        link.setAttribute("aria-selected", active ? "true" : "false");
+
+    });
+
+    const input = document.getElementById("searchInput");
+
+    if (input && activeSuggestion >= 0) {
+        input.setAttribute(
+            "aria-activedescendant",
+            "sugg-option-" + activeSuggestion
+        );
+    }
+}
+
+
+/* Enter with a highlighted suggestion opens that product;
+   returns false when nothing is highlighted (plain search). */
+function openActiveSuggestion() {
+
+    const links = suggestionLinks();
+
+    if (activeSuggestion < 0 || activeSuggestion >= links.length) {
+        return false;
+    }
+
+    window.location.href = links[activeSuggestion].getAttribute("href");
+
+    return true;
 }
 
 
@@ -279,18 +385,23 @@ function showSuggestions(input, items) {
 
     const box = document.createElement("div");
     box.className = "search-suggestions";
+    box.id = "search-suggestions";
+
+    if (items.length) {
+        box.setAttribute("role", "listbox");
+    }
 
     if (!items.length) {
         box.innerHTML = '<div class="sugg-empty">No products match yet — press Enter to search.</div>';
     } else {
-        box.innerHTML = items.map(function (p) {
+        box.innerHTML = items.map(function (p, i) {
             const img = (p.image_url || "").startsWith("assets/")
                 ? p.image_url
                 : "assets/images/products/placeholder.jpg";
             const price = (typeof formatPrice === "function")
                 ? formatPrice(p.price)
                 : ("₹" + p.price);
-            return '<a href="product-details.html?id=' + p.id + '">' +
+            return '<a href="product-details.html?id=' + p.id + '" role="option" id="sugg-option-' + i + '" aria-selected="false">' +
                 '<img src="' + img + '" alt="" loading="lazy">' +
                 '<span><span class="sugg-name">' + escapeHtml(p.name) + '</span><br>' +
                 '<span class="sugg-meta">' + escapeHtml(p.category || "") +
@@ -300,6 +411,11 @@ function showSuggestions(input, items) {
     }
 
     wrap.appendChild(box);
+
+    activeSuggestion = -1;
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-controls", "search-suggestions");
+    input.removeAttribute("aria-activedescendant");
 }
 
 

@@ -694,3 +694,23 @@ a scratch DB, header checks on `/api/health`, `/api/products`, a 401
 login failure, an OPTIONS preflight, a static page, and a 404, plus
 regression checks that health/products still respond normally.
 **18/18** checks passed.
+---
+
+## Daily upgrade — 2026-12-04 (IST): keyboard navigation + ARIA for search suggestions (SE2)
+
+Search suggestions could only be clicked. `js/search.js` now tracks
+an `activeSuggestion` index: ArrowDown/ArrowUp move it with
+wrap-around via the pure `nextSuggestionIndex` helper, the highlighted
+link gets an `.active` style plus `aria-selected`, the input mirrors
+it through `aria-activedescendant`, and Enter opens the highlighted
+product instead of searching. The input is a combobox
+(`aria-expanded`/`aria-controls`/`aria-autocomplete`) and the
+dropdown a listbox of options; closing the list resets the highlight
+and the ARIA state.
+
+Test: `test_shopease_2026-12-04_item2.py` — `node --check` on the
+changed JS, the real `nextSuggestionIndex` extracted and exercised in
+Node (first/last/wrap/empty cases), static wiring checks for the
+arrow-key handler, Enter branch, listbox/option/combobox attributes
+and CRLF preservation, and a live-backend health check on the
+cumulative snapshot. **22/22** checks passed.

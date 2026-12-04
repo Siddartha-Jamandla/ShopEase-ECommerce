@@ -332,3 +332,15 @@ helper sits next to `_cors_headers()` and is called at the same five
 response sites, so no path can forget it. No Content-Security-Policy
 yet: the pages rely on inline scripts and styles, and a strict policy
 would break them.
+## Daily upgrade — 2026-12-04 (IST): keyboard navigation + ARIA for search suggestions (SE2)
+
+The search-suggestion dropdown was mouse-only: Enter always ran a
+plain search and there was no way to pick a suggestion from the
+keyboard. `js/search.js` now supports ArrowDown/ArrowUp to move a
+highlight through the suggestions (wrapping at both ends), Enter
+opens the highlighted product (plain search when nothing is
+highlighted), and Escape still closes the list. The input carries
+combobox semantics (`role="combobox"`, `aria-expanded`,
+`aria-controls`, `aria-activedescendant`) and the dropdown is a
+`listbox` of `option`s with `aria-selected`, so screen readers follow
+the same highlight sighted keyboard users see.
