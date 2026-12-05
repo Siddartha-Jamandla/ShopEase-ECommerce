@@ -753,3 +753,22 @@ and `*` `If-None-Match` → 304 with empty body and security headers
 kept; stale tag → 200; current/old/garbled `If-Modified-Since` →
 304/200/200; CSS `max-age=3600` + conditional 304; sitemap `no-cache`;
 branded 404 `no-store`; HEAD still 200 with ETag and no body.
+
+
+---
+## Daily upgrade — 2026-12-05 (IST): JSON request-body hardening (SE2)
+
+`_read_json()` read an unbounded body, `int()`-crashed on a garbled
+`Content-Length`, and let non-object JSON reach `body.get(...)`
+callers — all 500s or worse. It now enforces
+`MAX_JSON_BODY_BYTES = 64 * 1024` (413 over), 400s on garbled/negative
+lengths, invalid/non-UTF8 JSON, and non-object JSON, and keeps
+empty-body-as-`{}`.
+
+Test: `test_shopease_2026-12-05_item2.py` — cumulative item2 backend
+on a scratch DB. **18/18** checks passed, including: register 201 /
+login 200 unchanged; ~70 KiB body → 413 with a clear message, ~60 KiB
+body accepted (201); list/string/number/null/bool JSON → 400 "must be
+an object"; invalid JSON and non-UTF8 → 400; empty body → field
+validation 400; raw-socket garbled and negative `Content-Length` →
+400; server healthy afterwards; item1 static serving intact.

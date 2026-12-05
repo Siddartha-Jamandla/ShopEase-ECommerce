@@ -49,6 +49,12 @@ SHIPPING_FEE = 99
 # it at checkout and the success page / My Orders show it.
 ESTIMATED_DELIVERY_DAYS = 4
 
+# Largest JSON request body accepted (64 KiB). The biggest legitimate
+# payload is an admin product write with a 10,000-character
+# description, so this leaves generous headroom while stopping a
+# client from making the server buffer an unbounded body.
+MAX_JSON_BODY_BYTES = 64 * 1024
+
 # ---------------------------------------------------------------- database
 
 _db_lock = threading.Lock()
@@ -330,13 +336,33 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self._send_json(status, {"ok": False, "error": message})
 
     def _read_json(self):
-        length = int(self.headers.get("Content-Length", 0) or 0)
-        if length <= 0:
+        """Parse the request body as a JSON object, with hard limits.
+
+        A missing/empty body is {} (several endpoints treat every
+        field as optional). A garbled or negative Content-Length, a
+        body over MAX_JSON_BODY_BYTES (413), non-JSON bytes, and JSON
+        that is not an object (list/string/number — every caller does
+        body.get(...), which used to crash into a 500) are rejected
+        with a clean 4xx instead.
+        """
+        raw_length = self.headers.get("Content-Length", "")
+        try:
+            length = int(raw_length) if raw_length else 0
+        except ValueError:
+            raise ApiError(400, "Invalid Content-Length header")
+        if length < 0:
+            raise ApiError(400, "Invalid Content-Length header")
+        if length > MAX_JSON_BODY_BYTES:
+            raise ApiError(413, "Request body too large")
+        if length == 0:
             return {}
         try:
-            return json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            parsed = json.loads(self.rfile.read(length).decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise ApiError(400, "Invalid JSON body")
+        if not isinstance(parsed, dict):
+            raise ApiError(400, "JSON body must be an object")
+        return parsed
 
     def _require_auth(self):
         user_id = auth_user(self.headers)

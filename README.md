@@ -370,3 +370,14 @@ request whose `If-None-Match` (exact, weak, or `*`) or
 `If-Modified-Since` still matches gets a bodyless `304 Not Modified`
 instead of the whole file. API JSON is `no-store` (per-user/live
 data), the sitemap is `no-cache`, and the 404 page is `no-store`.
+
+## Daily upgrade — 2026-12-05 (IST): JSON request-body hardening (SE2)
+
+`_read_json()` trusted the client completely: it buffered whatever
+`Content-Length` claimed (unbounded), crashed into a 500 on a garbled
+length, and handed non-object JSON (a list, a string) to callers that
+do `body.get(...)`, which also 500'd. It now caps bodies at 64 KiB
+(`MAX_JSON_BODY_BYTES`, `413` over the cap — the biggest legitimate
+payload, an admin product write, is far smaller), rejects garbled or
+negative lengths and non-object JSON with a clean `400`, and still
+treats an empty body as `{}`.
