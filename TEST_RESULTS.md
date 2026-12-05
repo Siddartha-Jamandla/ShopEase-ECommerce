@@ -772,3 +772,27 @@ body accepted (201); list/string/number/null/bool JSON → 400 "must be
 an object"; invalid JSON and non-UTF8 → 400; empty body → field
 validation 400; raw-socket garbled and negative `Content-Length` →
 400; server healthy afterwards; item1 static serving intact.
+
+
+---
+## Daily upgrade — 2026-12-05 (IST): reduced-motion support + accessible toast (SE3)
+
+No `prefers-reduced-motion` handling existed despite 38
+animation/transition rules and smooth scrolling; the toast div had
+`aria-live` only on cart.html. `css/style.css` gains a reduced-motion
+block (scroll-behavior auto, animation/transition durations
+collapsed), and `showToast()` in `js/main.js` sets
+`role="status"`/`aria-live="polite"` when missing and resets the hide
+timer on repeat toasts (`toastHideTimer`).
+
+Test: `test_shopease_2026-12-05_item3.py` — Node VM harness running
+the real `showToast` against a stub DOM with fake timers, static CSS
+checks, CRLF preservation, and the cumulative snapshot served by the
+live backend. **23/23** checks passed, including: aria-live/role set,
+message + visibility, 2500 ms timer, second toast clears the first
+timer and replaces the message, hide/reshow, existing cart.html
+markup untouched, missing toast element safe, `node --check` clean,
+style.css pure CRLF, main.js CRLF preserved. Existing
+`tests/api-base.test.js` is unchanged from live head: 4 pass / 1
+pre-existing fail (expects 2 `getShopEaseApiBase()` calls in
+checkout.js, actual 3) — not touched by this item.

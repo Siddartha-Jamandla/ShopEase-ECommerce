@@ -381,3 +381,16 @@ do `body.get(...)`, which also 500'd. It now caps bodies at 64 KiB
 payload, an admin product write, is far smaller), rejects garbled or
 negative lengths and non-object JSON with a clean `400`, and still
 treats an empty body as `{}`.
+
+## Daily upgrade — 2026-12-05 (IST): reduced-motion support + accessible toast (SE3)
+
+The storefront animates everywhere (38 animation/transition rules,
+smooth scrolling) but ignored `prefers-reduced-motion`, and the toast
+was a plain div on most pages, so screen readers never announced
+"Added to cart". `css/style.css` (loaded on all 20 pages) now ends
+with a reduced-motion block: no smooth scrolling, and
+animations/transitions collapse to instant for shoppers who ask their
+OS for less motion. `showToast()` in `js/main.js` marks the toast
+`role="status"` / `aria-live="polite"` when the page markup lacks it
+(cart.html already has it), and a second toast now restarts the
+2.5-second hide timer instead of being cut short by the first one's.

@@ -1043,3 +1043,26 @@ img {
 .related-products-header p {
     color: #777;
 }
+
+/* =========================================
+   REDUCED MOTION
+   Respect shoppers who ask their OS for less
+   animation: no smooth scrolling, and
+   transitions/animations collapse to instant.
+   This sheet loads on every page, so one block
+   covers the whole storefront.
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

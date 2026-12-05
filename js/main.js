@@ -1308,6 +1308,8 @@ function setupNewsletter() {
    TOAST
 ========================================= */
 
+let toastHideTimer = null;
+
 function showToast(message) {
 
     const toast =
@@ -1321,15 +1323,28 @@ function showToast(message) {
         return;
     }
 
+    // Screen readers only announce the toast when it is a live
+    // region; most pages ship it as a plain div, so set it here
+    // (cart.html already has it; leave that markup untouched).
+    if (!toast.getAttribute("aria-live")) {
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+    }
 
     toastMessage.textContent = message;
 
     toast.classList.add("show");
 
+    // A second toast restarts the clock instead of being hidden
+    // early by the first toast's timer.
+    if (toastHideTimer !== null) {
+        clearTimeout(toastHideTimer);
+    }
 
-    setTimeout(() => {
+    toastHideTimer = setTimeout(() => {
 
         toast.classList.remove("show");
+        toastHideTimer = null;
 
     }, 2500);
 
