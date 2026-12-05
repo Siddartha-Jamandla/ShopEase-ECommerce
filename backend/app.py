@@ -23,6 +23,7 @@ import sqlite3
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from email.utils import formatdate, parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote, quote
 
@@ -292,6 +293,8 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        # API payloads are per-user / live data: never cache them.
+        self.send_header("Cache-Control", "no-store")
         self._cors_headers()
         self._security_headers()
         self.end_headers()
@@ -2472,6 +2475,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/xml; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
         self._cors_headers()
         self._security_headers()
         self.end_headers()
@@ -2499,6 +2503,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                 self.send_response(404)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
                 self._cors_headers()
                 self._security_headers()
                 self.end_headers()
@@ -2506,21 +2511,67 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
                 return
             self.send_response(404)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self._cors_headers()
             self._security_headers()
             self.end_headers()
             self.wfile.write(b"<h1>404 - Not Found</h1>")
             return
         ctype, _ = mimetypes.guess_type(full)
+        stat = os.stat(full)
+        etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+        ext = os.path.splitext(full)[1].lower()
+        # HTML must revalidate so deploys show at once; assets get a
+        # short shared cache and revalidate cheaply via the ETag.
+        if ext in (".css", ".js", ".jpg", ".jpeg", ".png", ".gif",
+                   ".svg", ".webp", ".ico", ".woff", ".woff2"):
+            cache_control = "public, max-age=3600"
+        else:
+            cache_control = "no-cache"
+        if self._not_modified(etag, stat.st_mtime):
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self._cors_headers()
+            self._security_headers()
+            self.end_headers()
+            return
         with open(full, "rb") as f:
             body = f.read()
         self.send_response(200)
         self.send_header("Content-Type", ctype or "application/octet-stream")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("ETag", etag)
+        self.send_header("Last-Modified",
+                         formatdate(stat.st_mtime, usegmt=True))
+        self.send_header("Cache-Control", cache_control)
         self._cors_headers()
         self._security_headers()
         self.end_headers()
         self.wfile.write(body)
+
+    def _not_modified(self, etag, mtime):
+        """True when the client's cached copy is still current.
+
+        If-None-Match wins when present (exact tag or '*'); otherwise
+        fall back to If-Modified-Since at one-second precision, which
+        is all an HTTP date can express. A garbled date is ignored.
+        """
+        inm = self.headers.get("If-None-Match", "")
+        if inm:
+            tags = [t.strip().removeprefix("W/") for t in inm.split(",")]
+            return etag in tags or "*" in tags
+        ims = self.headers.get("If-Modified-Since", "")
+        if ims:
+            try:
+                since = parsedate_to_datetime(ims)
+            except (TypeError, ValueError):
+                return False
+            if since is not None:
+                if since.tzinfo is None:
+                    since = since.replace(tzinfo=timezone.utc)
+                return int(mtime) <= int(since.timestamp())
+        return False
 
     # -- quieter logging --------------------------------------------------------
 

@@ -734,3 +734,22 @@ static/category/product URL coverage against the seeded catalogue,
 Host and forwarded-proto handling, `POST /sitemap.xml` rejected with
 405, robots.txt served with the expected rules, and health/products
 regression checks. **18/18** checks passed.
+
+
+---
+## Daily upgrade — 2026-12-05 (IST): cache headers + ETag conditional GET (SE1)
+
+No `Cache-Control`/`ETag` existed anywhere. `_serve_static` now sends
+`ETag` + `Last-Modified` with `no-cache` for HTML and
+`public, max-age=3600` for CSS/JS/images/fonts, answering matching
+`If-None-Match` / `If-Modified-Since` with a bodyless 304 via a new
+`_not_modified()` helper; `_send_json` adds `Cache-Control: no-store`,
+the sitemap `no-cache`, and both 404 paths `no-store`.
+
+Test: `test_shopease_2026-12-05_item1.py` — item1 snapshot backend on
+a scratch DB. **22/22** checks passed, including: health/products 200
+with `no-store`; HTML ETag/Last-Modified/`no-cache`; matching, weak
+and `*` `If-None-Match` → 304 with empty body and security headers
+kept; stale tag → 200; current/old/garbled `If-Modified-Since` →
+304/200/200; CSS `max-age=3600` + conditional 304; sitemap `no-cache`;
+branded 404 `no-store`; HEAD still 200 with ETag and no body.

@@ -358,3 +358,15 @@ products appear in the sitemap the moment they are added. A
 `robots.txt` at the repo root allows the public storefront, keeps
 crawlers out of the admin page, the API, and account/checkout pages,
 and points at the sitemap.
+
+## Daily upgrade — 2026-12-05 (IST): cache headers + ETag conditional GET (SE1)
+
+The backend sent no cache headers at all, so browsers re-downloaded
+every page, stylesheet and product photo on every visit. Static files
+now carry an `ETag` (mtime + size) and `Last-Modified`: HTML gets
+`Cache-Control: no-cache` (always revalidate, so deploys show at
+once), CSS/JS/images/fonts get `public, max-age=3600`, and a repeat
+request whose `If-None-Match` (exact, weak, or `*`) or
+`If-Modified-Since` still matches gets a bodyless `304 Not Modified`
+instead of the whole file. API JSON is `no-store` (per-user/live
+data), the sitemap is `no-cache`, and the 404 page is `no-store`.
