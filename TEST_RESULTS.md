@@ -796,3 +796,5 @@ style.css pure CRLF, main.js CRLF preserved. Existing
 `tests/api-base.test.js` is unchanged from live head: 4 pass / 1
 pre-existing fail (expects 2 `getShopEaseApiBase()` calls in
 checkout.js, actual 3) — not touched by this item.
+
+- 2026-12-06: skip-link on all 20 pages (href=#main-content, main landmark id + tabindex=-1; shop.html gained a <main> wrapper), focus-visible styling in css/style.css.
