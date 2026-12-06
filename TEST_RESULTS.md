@@ -800,3 +800,5 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-06: skip-link on all 20 pages (href=#main-content, main landmark id + tabindex=-1; shop.html gained a <main> wrapper), focus-visible styling in css/style.css.
 
 - 2026-12-06: canonical link added to the 7 public pages that lacked one (shop, categories, about, contact, faq, terms, privacy-policy), matching index.html; stops query-string variants being indexed as duplicates.
+
+- 2026-12-06: gzip compression for JSON API responses and static text assets (html/css/js/json/xml/txt/svg/md) when the client sends Accept-Encoding: gzip and the body is over 512 bytes; Content-Encoding + Vary headers set, identity otherwise.

@@ -13,6 +13,7 @@ Modules used (all stdlib): http.server, sqlite3, json, hashlib,
 urllib, os, re, mimetypes, threading, datetime, secrets.
 """
 
+import gzip
 import hashlib
 import json
 import mimetypes
@@ -294,10 +295,23 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
 
     # -- response helpers -------------------------------------------------
 
+    def _gzip_if_accepted(self, body):
+        """Return (body, gzipped?) — compress sizable text payloads
+        when the client advertises gzip. Small bodies stay identity:
+        gzip framing would cost more than it saves."""
+        accept = self.headers.get("Accept-Encoding", "")
+        if len(body) > 512 and "gzip" in accept.lower():
+            return gzip.compress(body, compresslevel=6), True
+        return body, False
+
     def _send_json(self, status, payload):
-        body = json.dumps(payload).encode("utf-8")
+        body, gzipped = self._gzip_if_accepted(
+            json.dumps(payload).encode("utf-8"))
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        if gzipped:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         # API payloads are per-user / live data: never cache them.
         self.send_header("Cache-Control", "no-store")
@@ -2564,8 +2578,16 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             return
         with open(full, "rb") as f:
             body = f.read()
+        # Compress text assets only; images/fonts are already dense.
+        gzipped = False
+        if ext in (".html", ".css", ".js", ".json", ".xml", ".txt",
+                   ".svg", ".md"):
+            body, gzipped = self._gzip_if_accepted(body)
         self.send_response(200)
         self.send_header("Content-Type", ctype or "application/octet-stream")
+        if gzipped:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("ETag", etag)
         self.send_header("Last-Modified",
