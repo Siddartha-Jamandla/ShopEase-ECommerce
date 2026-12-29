@@ -804,3 +804,5 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-06: gzip compression for JSON API responses and static text assets (html/css/js/json/xml/txt/svg/md) when the client sends Accept-Encoding: gzip and the body is over 512 bytes; Content-Encoding + Vary headers set, identity otherwise.
 
 - 2026-12-28: noindex/nofollow meta added to the 404 page and the 10 private pages (admin, cart, checkout, login, register, profile, my-orders, wishlist, forgot-password, order-success), matching the robots.txt Disallow list.
+
+- 2026-12-28: og:image + Twitter summary_large_image card meta added to the 8 public pages (hero-fashion.jpg, the homepage hero image), so shared links show a preview.
