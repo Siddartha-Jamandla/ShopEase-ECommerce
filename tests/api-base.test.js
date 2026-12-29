@@ -55,5 +55,5 @@ test('the live catalog uses the PythonAnywhere backend on GitHub Pages', () => {
 });
 
 test('checkout address and order requests use the shared API base resolver', () => {
-  assert.equal((checkoutSource.match(/getShopEaseApiBase\(\)/g) || []).length, 2);
+  assert.equal((checkoutSource.match(/getShopEaseApiBase\(\)/g) || []).length, 3);
 });

@@ -282,10 +282,13 @@ def _xml_escape(text: str) -> str:
                 .replace("'", "&apos;"))
 
 class ApiError(Exception):
-    def __init__(self, status, message):
+    def __init__(self, status, message, retry_after=None):
         super().__init__(message)
         self.status = status
         self.message = message
+        # Seconds a rate-limited (429) client should wait before
+        # retrying; sent as the Retry-After header when set.
+        self.retry_after = retry_after
 
 
 # ---------------------------------------------------------------- handler
@@ -304,7 +307,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             return gzip.compress(body, compresslevel=6), True
         return body, False
 
-    def _send_json(self, status, payload):
+    def _send_json(self, status, payload, retry_after=None):
         body, gzipped = self._gzip_if_accepted(
             json.dumps(payload).encode("utf-8"))
         self.send_response(status)
@@ -313,6 +316,8 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
+        if retry_after is not None:
+            self.send_header("Retry-After", str(int(retry_after)))
         # API payloads are per-user / live data: never cache them.
         self.send_header("Cache-Control", "no-store")
         self._cors_headers()
@@ -346,8 +351,9 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
     def _ok(self, payload, status=200):
         self._send_json(status, {"ok": True, "data": payload})
 
-    def _fail(self, status, message):
-        self._send_json(status, {"ok": False, "error": message})
+    def _fail(self, status, message, retry_after=None):
+        self._send_json(status, {"ok": False, "error": message},
+                        retry_after=retry_after)
 
     def _read_json(self):
         """Parse the request body as a JSON object, with hard limits.
@@ -629,7 +635,7 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
             self._serve_static(path)
 
         except ApiError as e:
-            self._fail(e.status, e.message)
+            self._fail(e.status, e.message, retry_after=e.retry_after)
         except BrokenPipeError:
             pass
         except Exception as e:  # error-bot: log + try self-heal, never leak tracebacks
@@ -1175,7 +1181,8 @@ class ShopEaseHandler(BaseHTTPRequestHandler):
         # email for 15 minutes (429). Checked before the password check, so
         # a locked account never reveals whether the email exists.
         if _login_is_locked(email):
-            raise ApiError(429, "Too many failed login attempts. Try again in 15 minutes")
+            raise ApiError(429, "Too many failed login attempts. Try again in 15 minutes",
+                           retry_after=LOGIN_LOCK_SECONDS)
         with _db_lock:
             conn = get_db()
             row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()

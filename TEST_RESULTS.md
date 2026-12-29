@@ -806,3 +806,6 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-28: noindex/nofollow meta added to the 404 page and the 10 private pages (admin, cart, checkout, login, register, profile, my-orders, wishlist, forgot-password, order-success), matching the robots.txt Disallow list.
 
 - 2026-12-28: og:image + Twitter summary_large_image card meta added to the 8 public pages (hero-fashion.jpg, the homepage hero image), so shared links show a preview.
+
+- 2026-12-28: login-lock 429 now sends Retry-After: 900 (LOGIN_LOCK_SECONDS) via ApiError.retry_after, so clients know exactly when to retry instead of guessing.
+- 2026-12-28: fixed stale tests/api-base.test.js assertion — checkout.js now has 3 getShopEaseApiBase() call sites (was 2 when the test was written), so the suite passes again.
