@@ -1,3 +1,16 @@
+/* escapeHtml is defined in js/main.js; keep a fallback for pages
+   that load this script without it. */
+if (typeof escapeHtml !== "function") {
+    var escapeHtml = function (value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    };
+}
+
 /* =========================================
    CHECKOUT SYSTEM
 ========================================= */
@@ -154,13 +167,13 @@ function renderCheckoutProducts(cart) {
             <div class="checkout-product-image">
 
                 <img
-                    src="${imagePath}"
-                    alt="${product.name}"
+                    src="${escapeHtml(imagePath)}"
+                    alt="${escapeHtml(product.name)}"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
                 >
 
                 <i
-                    class="fa-solid ${product.icon}"
+                    class="fa-solid ${escapeHtml(product.icon)}"
                     style="display:none;"
                 ></i>
 
@@ -170,19 +183,19 @@ function renderCheckoutProducts(cart) {
             <div class="checkout-product-info">
 
                 <strong>
-                    ${product.name}
+                    ${escapeHtml(product.name)}
                 </strong>
 
                 <span>
                     Qty: ${quantity}
                     ${
                         item.size
-                            ? ` • ${item.size}`
+                            ? ` • ${escapeHtml(item.size)}`
                             : ""
                     }
                     ${
                         item.color
-                            ? ` • ${item.color}`
+                            ? ` • ${escapeHtml(item.color)}`
                             : ""
                     }
                 </span>

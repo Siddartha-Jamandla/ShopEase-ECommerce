@@ -814,3 +814,7 @@ checkout.js, actual 3) — not touched by this item.
   product card (badge, image, alt, icon, category, name) and hero
   bestseller card now escape catalog fields before innerHTML, so
   admin-entered markup renders as text (stored-XSS guard).
+- 2026-12-30: cart (items + saved-for-later) and checkout summary
+  escape product name/category/brand/icon/image and the shopper's
+  size/color options before innerHTML (escapeHtml fallback guard
+  for pages without main.js).

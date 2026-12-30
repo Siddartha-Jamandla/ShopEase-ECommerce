@@ -1,3 +1,16 @@
+/* escapeHtml is defined in js/main.js; keep a fallback for pages
+   that load this script without it. */
+if (typeof escapeHtml !== "function") {
+    var escapeHtml = function (value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    };
+}
+
 /* =========================================================
    ShopEase - Shopping Cart
    ========================================================= */
@@ -235,15 +248,15 @@ function renderCart() {
         return `
             <article
                 class="cart-item"
-                data-product-id="${product.id}"
+                data-product-id="${Number(product.id)}"
             >
 
                 <!-- Product Image -->
                 <div class="cart-item-image">
 
                     <img
-                        src="${getProductImage(product)}"
-                        alt="${product.name}"
+                        src="${escapeHtml(getProductImage(product))}"
+                        alt="${escapeHtml(product.name)}"
                         onerror="
                             this.style.display='none';
                             this.nextElementSibling.style.display='flex';
@@ -254,7 +267,7 @@ function renderCart() {
                         class="cart-item-image-fallback"
                         style="display:none;"
                     >
-                        <i class="fa-solid ${product.icon}"></i>
+                        <i class="fa-solid ${escapeHtml(product.icon)}"></i>
                     </div>
 
                 </div>
@@ -266,21 +279,21 @@ function renderCart() {
                     <div>
 
                         <span class="cart-item-category">
-                            ${product.category}
+                            ${escapeHtml(product.category)}
                         </span>
 
                         <h3 class="cart-item-name">
 
                             <a
-                                href="product-details.html?id=${product.id}"
+                                href="product-details.html?id=${Number(product.id)}"
                             >
-                                ${product.name}
+                                ${escapeHtml(product.name)}
                             </a>
 
                         </h3>
 
                         <div class="cart-item-brand">
-                            ${product.brand}
+                            ${escapeHtml(product.brand)}
                         </div>
 
 
@@ -291,7 +304,7 @@ function renderCart() {
                                 item.size
                                     ? `
                                         <span class="cart-option">
-                                            Size: ${item.size}
+                                            Size: ${escapeHtml(item.size)}
                                         </span>
                                       `
                                     : ""
@@ -301,7 +314,7 @@ function renderCart() {
                                 item.color
                                     ? `
                                         <span class="cart-option">
-                                            Color: ${item.color}
+                                            Color: ${escapeHtml(item.color)}
                                         </span>
                                       `
                                     : ""
@@ -352,7 +365,7 @@ function renderCart() {
                                 aria-label="Decrease quantity"
                                 onclick="
                                     changeCartQuantity(
-                                        ${product.id},
+                                        ${Number(product.id)},
                                         -1
                                     )
                                 "
@@ -371,7 +384,7 @@ function renderCart() {
                                 aria-label="Increase quantity"
                                 onclick="
                                     changeCartQuantity(
-                                        ${product.id},
+                                        ${Number(product.id)},
                                         1
                                     )
                                 "
@@ -389,7 +402,7 @@ function renderCart() {
                         class="cart-save-later"
                         onclick="
                             saveCartItemForLater(
-                                ${product.id}
+                                ${Number(product.id)}
                             )
                         "
                     >
@@ -406,7 +419,7 @@ function renderCart() {
                         class="cart-remove"
                         onclick="
                             removeCartItem(
-                                ${product.id}
+                                ${Number(product.id)}
                             )
                         "
                     >
@@ -600,7 +613,7 @@ function removeCartItem(productId) {
 
         showToast(
             product
-                ? `${product.name} removed from cart.`
+                ? `${escapeHtml(product.name)} removed from cart.`
                 : "Product removed from cart."
         );
 
@@ -678,7 +691,7 @@ function saveCartItemForLater(productId) {
 
         showToast(
             product
-                ? `${product.name} saved for later.`
+                ? `${escapeHtml(product.name)} saved for later.`
                 : "Product saved for later."
         );
 
@@ -774,7 +787,7 @@ function moveSavedItemToCart(productId) {
 
         showToast(
             product
-                ? `${product.name} moved back to cart.`
+                ? `${escapeHtml(product.name)} moved back to cart.`
                 : "Product moved back to cart."
         );
 
@@ -830,7 +843,7 @@ function removeSavedItem(productId) {
 
         showToast(
             product
-                ? `${product.name} removed from saved items.`
+                ? `${escapeHtml(product.name)} removed from saved items.`
                 : "Product removed from saved items."
         );
 
@@ -920,15 +933,15 @@ function renderSavedForLater() {
         return `
             <article
                 class="cart-item saved-item"
-                data-product-id="${product.id}"
+                data-product-id="${Number(product.id)}"
             >
 
                 <!-- Product Image -->
                 <div class="cart-item-image">
 
                     <img
-                        src="${getProductImage(product)}"
-                        alt="${product.name}"
+                        src="${escapeHtml(getProductImage(product))}"
+                        alt="${escapeHtml(product.name)}"
                         onerror="
                             this.style.display='none';
                             this.nextElementSibling.style.display='flex';
@@ -939,7 +952,7 @@ function renderSavedForLater() {
                         class="cart-item-image-fallback"
                         style="display:none;"
                     >
-                        <i class="fa-solid ${product.icon}"></i>
+                        <i class="fa-solid ${escapeHtml(product.icon)}"></i>
                     </div>
 
                 </div>
@@ -951,21 +964,21 @@ function renderSavedForLater() {
                     <div>
 
                         <span class="cart-item-category">
-                            ${product.category}
+                            ${escapeHtml(product.category)}
                         </span>
 
                         <h3 class="cart-item-name">
 
                             <a
-                                href="product-details.html?id=${product.id}"
+                                href="product-details.html?id=${Number(product.id)}"
                             >
-                                ${product.name}
+                                ${escapeHtml(product.name)}
                             </a>
 
                         </h3>
 
                         <div class="cart-item-brand">
-                            ${product.brand}
+                            ${escapeHtml(product.brand)}
                         </div>
 
 
@@ -976,7 +989,7 @@ function renderSavedForLater() {
                                 item.size
                                     ? `
                                         <span class="cart-option">
-                                            Size: ${item.size}
+                                            Size: ${escapeHtml(item.size)}
                                         </span>
                                       `
                                     : ""
@@ -986,7 +999,7 @@ function renderSavedForLater() {
                                 item.color
                                     ? `
                                         <span class="cart-option">
-                                            Color: ${item.color}
+                                            Color: ${escapeHtml(item.color)}
                                         </span>
                                       `
                                     : ""
@@ -1033,7 +1046,7 @@ function renderSavedForLater() {
                         class="saved-move-to-cart"
                         onclick="
                             moveSavedItemToCart(
-                                ${product.id}
+                                ${Number(product.id)}
                             )
                         "
                     >
@@ -1050,7 +1063,7 @@ function renderSavedForLater() {
                         class="cart-remove"
                         onclick="
                             removeSavedItem(
-                                ${product.id}
+                                ${Number(product.id)}
                             )
                         "
                     >
