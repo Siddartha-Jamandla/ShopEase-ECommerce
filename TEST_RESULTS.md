@@ -818,3 +818,6 @@ checkout.js, actual 3) — not touched by this item.
   escape product name/category/brand/icon/image and the shopper's
   size/color options before innerHTML (escapeHtml fallback guard
   for pages without main.js).
+- 2026-12-30: wishlist cards and the compare modal (image, name,
+  category, brand, description) escape catalog fields before
+  innerHTML — completing the storefront escaping pass.

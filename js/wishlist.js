@@ -1,3 +1,16 @@
+/* escapeHtml is defined in js/main.js; keep a fallback for pages
+   that load this script without it. */
+if (typeof escapeHtml !== "function") {
+    var escapeHtml = function (value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    };
+}
+
 /* =========================================
    ShopEase Wishlist
 ========================================= */
@@ -216,7 +229,7 @@ function createWishlistCard(product) {
 
         <div
             class="wishlist-card"
-            data-product-id="${product.id}"
+            data-product-id="${Number(product.id)}"
         >
 
             <div class="wishlist-image">
@@ -225,7 +238,7 @@ function createWishlistCard(product) {
                     product.badge
                     ? `
                         <span class="wishlist-badge">
-                            ${product.badge}
+                            ${escapeHtml(product.badge)}
                         </span>
                     `
                     : ""
@@ -236,7 +249,7 @@ function createWishlistCard(product) {
                     type="button"
                     class="wishlist-remove"
                     data-action="remove"
-                    data-id="${product.id}"
+                    data-id="${Number(product.id)}"
                     aria-label="Remove from wishlist"
                 >
 
@@ -246,8 +259,8 @@ function createWishlistCard(product) {
 
 
                 <img
-                    src="${getProductImage(product)}"
-                    alt="${product.name}"
+                    src="${escapeHtml(getProductImage(product))}"
+                    alt="${escapeHtml(product.name)}"
                     onerror="
                         this.style.display='none';
                         this.nextElementSibling.style.display='flex';
@@ -261,7 +274,7 @@ function createWishlistCard(product) {
                 >
 
                     <i
-                        class="fa-solid ${product.icon}"
+                        class="fa-solid ${escapeHtml(product.icon)}"
                     ></i>
 
                 </div>
@@ -272,12 +285,12 @@ function createWishlistCard(product) {
             <div class="wishlist-info">
 
                 <span class="wishlist-category">
-                    ${product.category}
+                    ${escapeHtml(product.category)}
                 </span>
 
 
                 <h3 class="wishlist-name">
-                    ${product.name}
+                    ${escapeHtml(product.name)}
                 </h3>
 
 
@@ -288,11 +301,11 @@ function createWishlistCard(product) {
                     </span>
 
                     <span>
-                        ${product.rating}
+                        ${Number(product.rating) || 0}
                     </span>
 
                     <span>
-                        (${product.reviews})
+                        (${Number(product.reviews) || 0})
                     </span>
 
                 </div>
@@ -302,7 +315,7 @@ function createWishlistCard(product) {
 
                     <span class="current-price">
 
-                        ₹${product.price.toLocaleString("en-IN")}
+                        ₹${Number(product.price).toLocaleString("en-IN")}
 
                     </span>
 
@@ -312,7 +325,7 @@ function createWishlistCard(product) {
                         ? `
                             <span class="old-price">
 
-                                ₹${product.oldPrice.toLocaleString("en-IN")}
+                                ₹${Number(product.oldPrice).toLocaleString("en-IN")}
 
                             </span>
                         `
@@ -328,7 +341,7 @@ function createWishlistCard(product) {
                         type="button"
                         class="btn btn-primary add-wishlist-cart"
                         data-action="cart"
-                        data-id="${product.id}"
+                        data-id="${Number(product.id)}"
                     >
 
                         <i class="fa-solid fa-cart-shopping"></i>
@@ -342,7 +355,7 @@ function createWishlistCard(product) {
                         type="button"
                         class="view-product-button"
                         data-action="view"
-                        data-id="${product.id}"
+                        data-id="${Number(product.id)}"
                     >
 
                         <i class="fa-solid fa-eye"></i>

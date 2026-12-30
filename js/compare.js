@@ -1,3 +1,16 @@
+/* escapeHtml is defined in js/main.js; keep a fallback for pages
+   that load this script without it. */
+if (typeof escapeHtml !== "function") {
+    var escapeHtml = function (value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    };
+}
+
 /**
  * ShopEase Product Comparison Tool
  * ==================================
@@ -182,22 +195,22 @@ const CompareTool = {
       <table class="se-compare-table">
         <tr><th></th>${products.map((p) => `
           <td style="text-align:center;">
-            <img src="${p.image_url || "assets/images/products/placeholder.jpg"}"
-                 alt="${p.name}" loading="lazy"
+            <img src="${escapeHtml(p.image_url || "assets/images/products/placeholder.jpg")}"
+                 alt="${escapeHtml(p.name)}" loading="lazy"
                  style="width:120px; height:120px; object-fit:cover; border-radius:10px; margin:0 auto 8px;">
-            <div style="font-weight:700;">${p.name}</div>
-            <button class="se-btn se-btn-ghost se-btn-sm" onclick="CompareTool.remove(${p.id})">Remove</button>
+            <div style="font-weight:700;">${escapeHtml(p.name)}</div>
+            <button class="se-btn se-btn-ghost se-btn-sm" onclick="CompareTool.remove(${Number(p.id)})">Remove</button>
           </td>`).join("")}
         </tr>
         ${row("Price", (p) => `<strong style="font-size:1.1rem;">${money(p.price)}</strong>`)}
         ${row("Rating", (p) => `<span class="se-stars">${this._stars(p.average_rating)}</span> <small>(${p.review_count || 0})</small>`)}
-        ${row("Category", (p) => p.category || "—")}
-        ${row("Brand", (p) => p.brand || "—")}
+        ${row("Category", (p) => escapeHtml(p.category || "—"))}
+        ${row("Brand", (p) => escapeHtml(p.brand || "—"))}
         ${row("Stock", (p) => p.stock > 0 ? `<span style="color:#16a34a;">In stock (${p.stock})</span>` : `<span style="color:#dc2626;">Out of stock</span>`)}
-        ${row("Description", (p) => (p.description || "—").slice(0, 120))}
+        ${row("Description", (p) => escapeHtml((p.description || "—").slice(0, 120)))}
         <tr><th></th>${products.map((p) => `
           <td><button class="se-btn se-btn-primary se-btn-sm se-btn-block"
-            onclick="ShopEaseAPI.addToCart(${p.id},1).then(()=>{CompareTool.toast('Added to cart');}).catch(e=>CompareTool.toast(e.message))">
+            onclick="ShopEaseAPI.addToCart(${Number(p.id)},1).then(()=>{CompareTool.toast('Added to cart');}).catch(e=>CompareTool.toast(e.message))">
             Add to Cart</button></td>`).join("")}
         </tr>
       </table>
