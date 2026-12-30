@@ -809,3 +809,8 @@ checkout.js, actual 3) — not touched by this item.
 
 - 2026-12-28: login-lock 429 now sends Retry-After: 900 (LOGIN_LOCK_SECONDS) via ApiError.retry_after, so clients know exactly when to retry instead of guessing.
 - 2026-12-28: fixed stale tests/api-base.test.js assertion — checkout.js now has 3 getShopEaseApiBase() call sites (was 2 when the test was written), so the suite passes again.
+
+- 2026-12-30: shared `escapeHtml()` helper in js/main.js; homepage
+  product card (badge, image, alt, icon, category, name) and hero
+  bestseller card now escape catalog fields before innerHTML, so
+  admin-entered markup renders as text (stored-XSS guard).

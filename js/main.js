@@ -1,3 +1,15 @@
+/* Escape catalog/user text before it goes into innerHTML templates.
+   Product fields come from the API/admin, so a name or badge with
+   markup must render as text, never as HTML (stored-XSS guard). */
+function escapeHtml(value) {
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
 
     setupMobileMenu();
@@ -52,43 +64,43 @@ function createHomepageProductCard(product) {
 
     return `
         <div class="product-card"
-             data-product-id="${product.id}"
-             onclick="openProduct(${product.id})">
+             data-product-id="${Number(product.id)}"
+             onclick="openProduct(${Number(product.id)})">
 
             <div class="product-image">
 
                 ${
                     product.badge
-                        ? `<span class="product-badge">${product.badge}</span>`
+                        ? `<span class="product-badge">${escapeHtml(product.badge)}</span>`
                         : ""
                 }
 
                 <button
                     class="product-wishlist ${isWishlisted ? "active" : ""}"
-                    data-wishlist-id="${product.id}"
-                    onclick="event.stopPropagation(); addToWishlist(${product.id})"
+                    data-wishlist-id="${Number(product.id)}"
+                    onclick="event.stopPropagation(); addToWishlist(${Number(product.id)})"
                 >
                     <i class="${isWishlisted ? "fa-solid" : "fa-regular"} fa-heart"></i>
                 </button>
 
                 <button
                     class="add-to-cart-btn"
-                    data-product-id="${product.id}"
-                    onclick="event.stopPropagation(); addProductToCartFromCard(${product.id})"
+                    data-product-id="${Number(product.id)}"
+                    onclick="event.stopPropagation(); addProductToCartFromCard(${Number(product.id)})"
                 >
                     <i class="fa-solid fa-cart-shopping"></i>
                     Add to Cart
                 </button>
 
                 <img
-                    src="${getProductImage(product)}"
-                    alt="${product.name}"
+                    src="${escapeHtml(getProductImage(product))}"
+                    alt="${escapeHtml(product.name)}"
                     loading="lazy"
                     onerror="this.style.display='none'"
                 >
 
                 <div class="product-image-placeholder">
-                    <i class="fa-solid ${product.icon}"></i>
+                    <i class="fa-solid ${escapeHtml(product.icon)}"></i>
                 </div>
 
             </div>
@@ -96,11 +108,11 @@ function createHomepageProductCard(product) {
             <div class="product-info">
 
                 <span class="product-category">
-                    ${product.category}
+                    ${escapeHtml(product.category)}
                 </span>
 
                 <h3 class="product-name">
-                    ${product.name}
+                    ${escapeHtml(product.name)}
                 </h3>
 
                 <div class="product-rating">
@@ -109,20 +121,20 @@ function createHomepageProductCard(product) {
                     </span>
 
                     <small>
-                        (${product.reviews})
+                        (${Number(product.reviews) || 0})
                     </small>
                 </div>
 
                 <div class="product-price">
 
                     <span class="current-price">
-                        ₹${product.price.toLocaleString("en-IN")}
+                        ₹${Number(product.price).toLocaleString("en-IN")}
                     </span>
 
                     ${
                         product.oldPrice
                             ? `<span class="old-price">
-                                ₹${product.oldPrice.toLocaleString("en-IN")}
+                                ₹${Number(product.oldPrice).toLocaleString("en-IN")}
                                </span>`
                             : ""
                     }
@@ -277,12 +289,12 @@ function renderProductDetails(product) {
 
     if (ratingText) {
         ratingText.textContent =
-            `${product.rating} (${product.reviews} reviews)`;
+            `${Number(product.rating) || 0} (${Number(product.reviews) || 0} reviews)`;
     }
 
     if (price) {
         price.textContent =
-            `₹${product.price.toLocaleString("en-IN")}`;
+            `₹${Number(product.price).toLocaleString("en-IN")}`;
     }
 
     if (oldPrice) {
@@ -290,7 +302,7 @@ function renderProductDetails(product) {
         if (product.oldPrice) {
 
             oldPrice.textContent =
-                `₹${product.oldPrice.toLocaleString("en-IN")}`;
+                `₹${Number(product.oldPrice).toLocaleString("en-IN")}`;
 
             oldPrice.style.display = "inline";
 
@@ -1380,16 +1392,16 @@ function setupHeroBestseller() {
         : ("\u20b9" + top.price);
 
     card.innerHTML = `
-        <img src="${img}" alt="${top.name}"
+        <img src="${escapeHtml(img)}" alt="${escapeHtml(top.name)}"
              onerror="this.src='assets/images/products/placeholder.jpg'">
         <span class="hero-card-text">
             <span class="hero-card-label">Bestseller</span>
-            <strong>${top.name}</strong>
-            <span class="hero-card-meta">${price} &middot; <i class="fa-solid fa-star"></i> ${top.rating} (${top.reviews || 0})</span>
+            <strong>${escapeHtml(top.name)}</strong>
+            <span class="hero-card-meta">${price} &middot; <i class="fa-solid fa-star"></i> ${Number(top.rating) || 0} (${Number(top.reviews) || 0})</span>
         </span>`;
 
     card.addEventListener("click", () => {
-        window.location.href = `product-details.html?id=${top.id}`;
+        window.location.href = `product-details.html?id=${Number(top.id)}`;
     });
 }
 
