@@ -821,3 +821,7 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-30: wishlist cards and the compare modal (image, name,
   category, brand, description) escape catalog fields before
   innerHTML — completing the storefront escaping pass.
+
+- 2026-12-31: shop product cards (js/products.js) escape badge,
+  name, brand and image before innerHTML, numeric id/rating/reviews
+  coerced (escapeHtml fallback guard) — stored-XSS guard.

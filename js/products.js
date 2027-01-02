@@ -1,3 +1,16 @@
+/* escapeHtml is defined in js/main.js; keep a fallback for pages
+   that load this script without it. */
+if (typeof escapeHtml !== "function") {
+    var escapeHtml = function (value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    };
+}
+
 /* =========================================================
    ShopEase - Product Database
    62 products — served live from the database (/api/products).
@@ -1104,12 +1117,12 @@ function createProductCard(product) {
     const isWishlisted = wishlist.some(item => Number(item) === Number(product.id));
 
     return `
-        <div class="product-card" data-id="${product.id}">
+        <div class="product-card" data-id="${Number(product.id)}">
 
             <div class="product-image-wrapper">
 
                 ${product.badge
-                    ? `<span class="product-badge">${product.badge}</span>`
+                    ? `<span class="product-badge">${escapeHtml(product.badge)}</span>`
                     : ""
                 }
 
@@ -1120,15 +1133,15 @@ function createProductCard(product) {
 
                 <button
                     class="wishlist-btn ${isWishlisted ? "active" : ""}"
-                    data-wishlist="${product.id}"
-                    aria-label="Add ${product.name} to wishlist"
+                    data-wishlist="${Number(product.id)}"
+                    aria-label="Add ${escapeHtml(product.name)} to wishlist"
                 >
                     <i class="${isWishlisted ? "fa-solid fa-heart" : "fa-regular fa-heart"}"></i>
                 </button>
 
                 <img
-                    src="${getProductImage(product)}"
-                    alt="${product.name}"
+                    src="${escapeHtml(getProductImage(product))}"
+                    alt="${escapeHtml(product.name)}"
                     class="product-image"
                     loading="lazy"
                     onerror="this.src='assets/images/products/placeholder.jpg'"
@@ -1138,7 +1151,7 @@ function createProductCard(product) {
 
                     <button
                         class="quick-view-btn"
-                        data-product-id="${product.id}"
+                        data-product-id="${Number(product.id)}"
                     >
                         <i class="fa-solid fa-eye"></i>
                         Quick View
@@ -1146,9 +1159,9 @@ function createProductCard(product) {
 
                     <button
                         class="quick-view-btn"
-                        data-compare-id="${product.id}"
-                        onclick="event.stopPropagation(); CompareTool.toggle(${product.id})"
-                        aria-label="Compare ${product.name}"
+                        data-compare-id="${Number(product.id)}"
+                        onclick="event.stopPropagation(); CompareTool.toggle(${Number(product.id)})"
+                        aria-label="Compare ${escapeHtml(product.name)}"
                     >
                         <i class="fa-solid fa-scale-balanced"></i>
                         <span class="compare-label">Compare</span>
@@ -1162,11 +1175,11 @@ function createProductCard(product) {
             <div class="product-info">
 
                 <span class="product-brand">
-                    ${product.brand}
+                    ${escapeHtml(product.brand)}
                 </span>
 
                 <h3 class="product-name">
-                    ${product.name}
+                    ${escapeHtml(product.name)}
                 </h3>
 
 
@@ -1177,11 +1190,11 @@ function createProductCard(product) {
                     </span>
 
                     <span class="rating-number">
-                        ${product.rating}
+                        ${Number(product.rating) || 0}
                     </span>
 
                     <span class="review-count">
-                        (${product.reviews})
+                        (${Number(product.reviews) || 0})
                     </span>
 
                 </div>
@@ -1209,7 +1222,7 @@ function createProductCard(product) {
 
                 <button
                     class="add-to-cart-btn"
-                    data-product-id="${product.id}"
+                    data-product-id="${Number(product.id)}"
                     ${isOutOfStock(product) ? "disabled" : ""}
                 >
                     <i class="fa-solid fa-cart-shopping"></i>
@@ -1474,7 +1487,7 @@ function initializeProductButtons() {
 
 
                 window.location.href =
-                    `product-details.html?id=${product.id}`;
+                    `product-details.html?id=${Number(product.id)}`;
 
             });
 
