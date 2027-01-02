@@ -831,3 +831,8 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-31: filtered product cards (js/filters.js) escape badge,
   name, category, icon and image before innerHTML — finishing the
   catalog escaping pass across shop/category/filter views.
+
+- 2027-01-01: added tests/escape-html.test.js — unit tests for the
+  shared escapeHtml() helper (markup, quotes/attribute context,
+  null/undefined/number inputs), so the storefront stored-XSS guard
+  cannot silently regress. Run: node --test tests/escape-html.test.js
