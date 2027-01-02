@@ -828,3 +828,6 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-31: category sections/cards (js/categories.js) escape
   config title/description/icon, product badge/name/category/icon/
   image; slug attribute-escaped and URL-encoded in shop links.
+- 2026-12-31: filtered product cards (js/filters.js) escape badge,
+  name, category, icon and image before innerHTML — finishing the
+  catalog escaping pass across shop/category/filter views.
