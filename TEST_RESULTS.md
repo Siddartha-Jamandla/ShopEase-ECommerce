@@ -836,3 +836,9 @@ checkout.js, actual 3) — not touched by this item.
   shared escapeHtml() helper (markup, quotes/attribute context,
   null/undefined/number inputs), so the storefront stored-XSS guard
   cannot silently regress. Run: node --test tests/escape-html.test.js
+
+- 2027-01-02: README API reference now documents the three live
+  endpoints it was missing — POST /api/newsletter/subscribe,
+  POST /api/contact and GET /api/errors (admin) — with request
+  fields, validation limits and status codes checked against
+  backend/app.py handlers.

@@ -125,6 +125,9 @@ Auth: send `Authorization: Bearer <token>` (token returned by register/login).
 | DELETE | `/api/addresses/:id` | user | Delete one of your addresses (403 for someone else's, 404 if missing). Deleting the default promotes your oldest remaining address to default |
 | GET    | `/api/admin/stats`    | admin key (`?key=` or `X-Admin-Key`) | Store stats: `total_revenue` (non-cancelled orders), `orders_by_status`, `top_products` (top 10 by units sold + gross revenue), `user_count` |
 | GET    | `/api/admin/low-stock` | admin key (`?key=` or `X-Admin-Key`) | Products with `stock <= threshold`, lowest stock first → `{threshold, count, items: [{id, name, price, category, stock, image_url}]}`. `?threshold=` (default 5, 1–100); 400 outside that range |
+| POST   | `/api/newsletter/subscribe` | – | Newsletter signup: `{email}` (valid email, ≤254 chars, stored lower-case) → 201 `{subscribed, email}`; re-subscribing the same address is duplicate-safe and returns the same 201; 400 for a missing/invalid email |
+| POST   | `/api/contact`        | –    | Contact form: `{name, email, subject, message}` (name 2–100 chars, valid email, subject 3–160, message 10–5000) → 201 `{submitted, id}`; 400 naming the first invalid field |
+| GET    | `/api/errors`         | admin key (`?key=` or `X-Admin-Key`) | 20 most recent error-bot entries → `{errors}`; 403 without a valid admin key |
 
 Any other `GET` path serves the frontend static files from the repo root.
 
