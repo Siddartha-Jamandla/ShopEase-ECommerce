@@ -1,3 +1,16 @@
+/* escapeHtml is defined in js/main.js; keep a fallback for pages
+   that load this script without it. */
+if (typeof escapeHtml !== "function") {
+    var escapeHtml = function (value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    };
+}
+
 /* =========================================================
    ShopEase - Categories
    Products + Category Sections + Filters
@@ -649,7 +662,7 @@ function createCategorySection(
 
         <section
             class="category-product-section"
-            data-category="${slug}"
+            data-category="${escapeHtml(slug)}"
         >
 
             <div class="category-section-header">
@@ -659,7 +672,7 @@ function createCategorySection(
                     <div class="category-section-icon">
 
                         <i
-                            class="fa-solid ${config.icon}"
+                            class="fa-solid ${escapeHtml(config.icon)}"
                         ></i>
 
                     </div>
@@ -672,11 +685,11 @@ function createCategorySection(
                         </span>
 
                         <h2>
-                            ${config.title}
+                            ${escapeHtml(config.title)}
                         </h2>
 
                         <p>
-                            ${config.description}
+                            ${escapeHtml(config.description)}
                         </p>
 
                     </div>
@@ -700,7 +713,7 @@ function createCategorySection(
 
 
                     <a
-                        href="shop.html?category=${slug}"
+                        href="shop.html?category=${encodeURIComponent(slug)}"
                         class="category-view-all"
                     >
 
@@ -790,7 +803,7 @@ function createFallbackProductCard(product) {
 
         <article
             class="product-card"
-            data-product-id="${product.id}"
+            data-product-id="${Number(product.id)}"
         >
 
             <div class="product-image">
@@ -799,7 +812,7 @@ function createFallbackProductCard(product) {
                     product.badge
                         ? `
                             <span class="product-badge">
-                                ${product.badge}
+                                ${escapeHtml(product.badge)}
                             </span>
                           `
                         : ""
@@ -809,7 +822,7 @@ function createFallbackProductCard(product) {
                 <button
                     type="button"
                     class="product-wishlist"
-                    data-wishlist-id="${product.id}"
+                    data-wishlist-id="${Number(product.id)}"
                     aria-label="Add to wishlist"
                 >
 
@@ -819,8 +832,8 @@ function createFallbackProductCard(product) {
 
 
                 <img
-                    src="${getProductImage(product)}"
-                    alt="${product.name}"
+                    src="${escapeHtml(getProductImage(product))}"
+                    alt="${escapeHtml(product.name)}"
                     loading="lazy"
                     onerror="
                         this.style.display='none';
@@ -835,7 +848,7 @@ function createFallbackProductCard(product) {
                 >
 
                     <i
-                        class="fa-solid ${product.icon || "fa-box"}"
+                        class="fa-solid ${escapeHtml(product.icon || "fa-box")}"
                     ></i>
 
                 </div>
@@ -846,11 +859,11 @@ function createFallbackProductCard(product) {
             <div class="product-info">
 
                 <span class="product-category">
-                    ${product.category}
+                    ${escapeHtml(product.category)}
                 </span>
 
                 <h3 class="product-name">
-                    ${product.name}
+                    ${escapeHtml(product.name)}
                 </h3>
 
                 <div class="product-rating">
@@ -860,8 +873,8 @@ function createFallbackProductCard(product) {
                     </span>
 
                     <small>
-                        ${product.rating}
-                        (${product.reviews})
+                        ${Number(product.rating) || 0}
+                        (${Number(product.reviews) || 0})
                     </small>
 
                 </div>

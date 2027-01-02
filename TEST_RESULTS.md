@@ -825,3 +825,6 @@ checkout.js, actual 3) — not touched by this item.
 - 2026-12-31: shop product cards (js/products.js) escape badge,
   name, brand and image before innerHTML, numeric id/rating/reviews
   coerced (escapeHtml fallback guard) — stored-XSS guard.
+- 2026-12-31: category sections/cards (js/categories.js) escape
+  config title/description/icon, product badge/name/category/icon/
+  image; slug attribute-escaped and URL-encoded in shop links.
